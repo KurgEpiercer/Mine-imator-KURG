@@ -1,15 +1,34 @@
-# Mine-imator Simply Upscaled Build
+# Mine-imator KURG
 
-<p align="center">
-  <img src="https://u.cubeupload.com/YogaindoCR/Simply.png" width=800/>
-  <br/>
-  <br/>
-  <img src="https://raw.githubusercontent.com/YogaindoCR/Mine-imator-2.0.2-Simply-Upscaled-Build/refs/heads/master/Iklan.webp" width=800/>
-  <br/>
-  <img src="https://u.cubeupload.com/YogaindoCR/Misu.png" width=312/>
-</p>
-Since Simply Upscaled Build is opensourced you can pull any request for an feature of yours to be merged to MISU
- 
-Mine-imator is a 3D movie maker based on the sandbox game Minecraft, with over 8 million downloads since its launch in 2012. Version 2.0, the 10th anniversary update brings numerous additions including a new UI, new renderer, animation features, multiplatform support and 3D world importer.
+A fork of **Mine-imator Simply Upscaled Build (MISU)** with extra animation tools.
 
-Website and download: https://www.mineimator.com
+**Download:** grab `Mine-imator-KURG-v1.6-Windows-x64.zip` from the [latest release](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/latest).
+Once installed, the app checks this page for new versions and offers a one-click update.
+
+## What KURG adds
+
+- [Animation layers](ANIMATION-LAYERS.md)
+- [Graph editor](GRAPH-EDITOR.md)
+- [Smooth](SMOOTH.md) and [Spline](SPLINE.md) interpolation, with [Tension and Bias](TENSION-BIAS.md)
+- [Default keyframe type](DEFAULT-KEYFRAME-TYPE.md) and [edits key the playhead](KEY-AT-PLAYHEAD.md)
+- [IK posing handles](IK-POSE.md), [joint-chain IK](RIGID-BODY.md) and [rigid limb targets](RIGID-TARGET.md)
+- [Follow-through](FOLLOW-THROUGH.md) (secondary motion)
+- [Onion skinning](ONION-SKIN.md) and [live motion trails](MOTION-TRAILS.md)
+- [Smear frames](SMEAR-FRAMES.md)
+- [Parent switching](PARENT-SWITCH.md)
+- [Global and Local transform controls](TRANSFORM-SPACE.md)
+- [Mirror and keyframe highlights](MIRROR.md)
+- Disable bend (per character and in Preferences)
+- Automatic updates
+
+## Credits
+
+- **Mine-imator** by **David Andrei** ([stuffbydavid.com](https://www.stuffbydavid.com), [mineimator.com](https://www.mineimator.com)).
+  Source: [stuffbydavid/Mine-imator](https://github.com/stuffbydavid/Mine-imator), MIT license.
+- **Mine-imator Simply Upscaled Build (MISU)** by **YogaindoCR**:
+  [YogaindoCR/Mine-imator-2.0.2-Simply-Upscaled-Build](https://github.com/YogaindoCR/Mine-imator-2.0.2-Simply-Upscaled-Build).
+  Their original README is kept in [MISU-README.md](MISU-README.md).
+- Minecraft graphics belong to Mojang AB. This project is not affiliated with Mojang or Microsoft.
+- KURG features by **KurgEpiercer**.
+
+See [Installer/Windows/license.txt](Installer/Windows/license.txt) for the Mine-imator license terms.
