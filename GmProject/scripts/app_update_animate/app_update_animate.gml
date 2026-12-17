@@ -82,7 +82,9 @@ function app_update_animate(force = false)
 				{
 					with (app)
 					{
+						viewport_edit = true
 						tl_value_set_start(action_tl_frame_cam_rotate_distance, true)
+						viewport_edit = false
 						tl_value_set(e_value.CAM_ROTATE_DISTANCE, (other.cam_goalzoom - other.value[e_value.CAM_ROTATE_DISTANCE]) / max(1, 4 / delta), true)
 						tl_value_set_done()
 					}

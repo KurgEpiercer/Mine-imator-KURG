@@ -67,6 +67,7 @@
     {"id":{"name":"tl_parent_switch","path":"scripts/tl_parent_switch/tl_parent_switch.yy",},},
     {"id":{"name":"action_tl_parent_switch","path":"scripts/action_tl_parent_switch/action_tl_parent_switch.yy",},},
     {"id":{"name":"tl_value_set_is_keyframe_property","path":"scripts/tl_value_set_is_keyframe_property/tl_value_set_is_keyframe_property.yy",},},
+    {"id":{"name":"tl_value_set_same_keys","path":"scripts/tl_value_set_same_keys/tl_value_set_same_keys.yy",},},
     {"id":{"name":"action_tl_frame_smooth_tension","path":"scripts/action_tl_frame_smooth_tension/action_tl_frame_smooth_tension.yy",},},
     {"id":{"name":"tl_graph_sample","path":"scripts/tl_graph_sample/tl_graph_sample.yy",},},
     {"id":{"name":"tl_graph_bezier","path":"scripts/tl_graph_bezier/tl_graph_bezier.yy",},},

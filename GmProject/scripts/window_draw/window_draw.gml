@@ -63,7 +63,9 @@ function window_draw()
 		
 		case e_window.VIEW_SECOND:
 		{
+			viewport_edit = true
 			view_draw(view_second)
+			viewport_edit = false
 			if (menu_popup = null && popup)
 				menu_draw()
 			window_set_caption(view_second.title + " - Mine-imator")

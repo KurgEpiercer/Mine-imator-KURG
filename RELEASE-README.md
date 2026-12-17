@@ -1,10 +1,14 @@
-# Mine-imator KURG v1.7
+# Mine-imator KURG v1.7.1
 
 Custom Windows 64-bit fork by @Kurg12, based on Simply Upscaled 1.0.14.0, Community Build and Mine-imator 2.0.2.
 
 Extract the entire folder to a writable location, then open Mine-imator-KURG.exe. Keep the executable, vcomp140.dll, Data and Particles together. No installer is needed. Your first launch creates local preferences and project folders. This release contains no personal projects, rigs, settings or activation data.
 
 To update an existing KURG installation, close it and back up the folder first. Copy the program files from this folder into it. Keep your existing Projects, rigs, Data/settings.midata, Data/key.midata and Data/recent.midata. The executable filename is unchanged so existing KURG shortcuts can continue to work. This release includes the tested smear frames update.
+
+New in v1.7.1:
+- Editing a value in the properties panel changes every selected keyframe again (two or more selected on a track). Posing in the viewport still only keys the playhead.
+- Fixed edits of different keyframes being merged into one undo step.
 
 New in v1.7:
 - Fixed projects that would not open ("file has been corrupted") after the viewport went black. KURG saved an invalid camera position; those projects now open normally.

@@ -9,8 +9,10 @@ function view_area_draw()
 	view_area_height = panel_area_height - panel_map[?"top"].size_real_ani - panel_map[?"bottom"].size_real_ani
 	
 	// Draw views
+	viewport_edit = true
 	view_draw(view_main)
 	view_draw(view_second)
+	viewport_edit = false
 	
 	// Resizing
 	if (window_busy = "viewresizehor" || window_busy = "viewresizeboth") // Horizontal

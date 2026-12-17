@@ -12,10 +12,16 @@ function tl_value_set_start(script, combine)
 		timeline_marker = round(timeline_marker)
 	}
 	
-	// KURG: pose/value edits always key the playhead. Selected keys elsewhere are left alone; a key is only
-	// edited when the playhead is on it (clicking a key moves the playhead there). Keyframe-property edits
-	// (transition, ease, Tension/Bias, smear switch) still apply to every selected key.
+	// KURG: viewport posing always keys the playhead, selected keys elsewhere are left alone. Keyframe-property
+	// edits (transition, ease, Tension/Bias, smear switch) apply to every selected key, and so do panel edits
+	// when several keys of a track are selected.
 	var keyprop = tl_value_set_is_keyframe_property(script);
+	if (!keyprop && !app.viewport_edit)
+	{
+		with (obj_timeline)
+			if (selected && keyframe_select_amount > 1)
+				keyprop = true
+	}
 
 	// Used only in here
 	with (obj_keyframe)
@@ -57,6 +63,11 @@ function tl_value_set_start(script, combine)
 	
 	// Register history
 	history_pop()
+	
+	// KURG: an edit of other keys than the previous one is a new step, combining would change the previous keys
+	if (combine && history_amount > 0 && history[0].par_script = script && !tl_value_set_same_keys(history[0]))
+		combine = false
+	
 	if (combine && history_amount > 0 &&
 		history[0].par_script = script &&
 		history[0].save_axis_edit = axis_edit)

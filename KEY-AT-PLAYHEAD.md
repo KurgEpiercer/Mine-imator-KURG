@@ -1,6 +1,6 @@
 # Edits key the playhead
 
-Posing always keys the frame under the playhead. This covers rotating, moving, scaling or bending with the gizmos, typing in the frame editor, and other value changes.
+Posing in the viewport always keys the frame under the playhead. This covers rotating, moving, scaling or bending with the gizmos. The frame editor panel does the same, unless several keys are selected.
 
 - If there is a key at the playhead, it is edited.
 - If there isn't, a **new key is created there**, even when other keys are still selected.
@@ -15,5 +15,9 @@ Settings that describe **how a key animates** still apply to every selected key,
 - the smear on/off switch.
 
 So you can still select several keys and change their transition in one go.
+
+## Editing several keys at once
+
+Select two or more keys on a track, then change a value in the frame editor panel. Every selected key changes: typing a number sets them all to it, dragging a number shifts each key by the same amount. Posing in the viewport still only touches the playhead.
 
 IK posing handles already keyed the playhead and are unchanged. Every change supports Undo/Redo as before.
