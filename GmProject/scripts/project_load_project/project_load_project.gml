@@ -71,6 +71,10 @@ function project_load_project(map)
 		// Fix if value was saved outside of range in previous versions
 		cam_work_angle_look_z = clamp(cam_work_angle_look_z, -89.9, 89.9)
 		
+		// Saved camera was invalid (NaN loads as 0)
+		if (cam_work_zoom <= 0)
+			camera_work_reset()
+		
 		camera_work_set_from()
 	}
 }

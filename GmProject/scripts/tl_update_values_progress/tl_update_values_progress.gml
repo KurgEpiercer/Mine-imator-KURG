@@ -14,7 +14,8 @@ function tl_update_values_progress(markerpos)
 			kflength = (markerpos - keyframe_current.position)
 			kfprogress = (keyframe_next.position - keyframe_current.position)
 			
-			progress = kflength / kfprogress
+			if (kfprogress != 0)
+				progress = kflength / kfprogress
 		}
 		
 		return progress

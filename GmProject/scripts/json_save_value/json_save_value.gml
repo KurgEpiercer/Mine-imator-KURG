@@ -4,7 +4,7 @@
 function json_save_value(val)
 {
 	if (is_real(val) || is_int32(val) || is_int64(val))
-		buffer_write_string(string_decimals(val))
+		buffer_write_string((val * 0 = 0) ? string_decimals(val) : "0") // NaN/infinity would make the file unreadable
 	else if (is_array(val))
 		json_save_array(val, array_length(val))
 	else if (is_bool(val))

@@ -18,7 +18,20 @@ function app_update_work_camera()
 				cam_work_focus_tl = null
 			
 			if (cam_work_focus_tl)
-				cam_work_focus = point3D_copy(cam_work_focus_tl.world_pos)
+			{
+				// Ignore NaN positions, they would stick to the camera
+				var pos = cam_work_focus_tl.world_pos;
+				if ((pos[X] + pos[Y] + pos[Z]) * 0 = 0)
+				{
+					cam_work_focus = point3D_copy(pos)
+					cam_work_nan_logged = false
+				}
+				else if (!cam_work_nan_logged)
+				{
+					cam_work_nan_logged = true
+					log("KURG: selected object has an invalid position", cam_work_focus_tl.display_name, "type", cam_work_focus_tl.type, "frame", timeline_marker)
+				}
+			}
 		}
 		else
 			cam_work_focus_tl = null
@@ -34,4 +47,10 @@ function app_update_work_camera()
 	
 	cam_work_focus_last = point3D_copy(cam_work_focus)
 	camera_work_set_from()
+	
+	if (!((cam_work_from[X] + cam_work_from[Y] + cam_work_from[Z] + cam_work_zoom) * 0 = 0))
+	{
+		log("KURG: work camera became invalid, resetting it", "busy", window_busy, "selected", (tl_edit != null ? tl_edit.display_name : "nothing"), "frame", timeline_marker, "focus", cam_work_focus, "angle", cam_work_angle_xy, cam_work_angle_z, "zoom", cam_work_zoom, cam_work_zoom_goal)
+		camera_work_reset()
+	}
 }

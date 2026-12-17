@@ -128,6 +128,43 @@ namespace CppProject
 				require(worst < 1e-5);
 				for (int k = 0; k < 3; k++) require(std::abs(VarGetReal(euler.Value(k)) - q[k]) < 1e-3);
 			}
+
+			// KURG: a NaN written by an older version must not make the project unreadable, and must never be saved.
+			IntType repaired = json_decode("{ \"focus\": [ nan, -nan(ind), 16.5 ], \"zoom\": -inf, \"name\": \"a: nan, \\\" inf\" }");
+			require(repaired >= 0);
+			IntType focus = VarGetInt(ds_map_find_value(repaired, "focus"));
+			require(ds_list_size(focus) == 3);
+			require(VarGetReal(DsList(focus).Value(0)) == 0 && VarGetReal(DsList(focus).Value(1)) == 0 && VarGetReal(DsList(focus).Value(2)) == 16.5);
+			require(VarGetReal(ds_map_find_value(repaired, "zoom")) == 0);
+			require(ds_map_find_value(repaired, "name") == StringType("a: nan, \" inf"));
+			require(json_decode("{ \"focus\": [ nan, 1") < 0); // really damaged files still fail
+			global::buffer_current = buffer_create(8, buffer_grow, 1);
+			for (RealType bad : { (RealType)std::nan(""), -(RealType)std::nan(""), (RealType)INFINITY, -(RealType)INFINITY })
+				json_save_value(bad);
+			json_save_value(-12.25);
+			json_save_value((IntType)7);
+			std::string saved;
+			for (IntType i = 0, n = buffer_tell(global::buffer_current); i < n; i++)
+				saved += (char)VarGetInt(buffer_peek(global::buffer_current, i, buffer_u8));
+			if (saved != "0000-12.257") std::cerr << "saved numbers: " << saved << std::endl;
+			require(saved == "0000-12.257");
+			buffer_delete(global::buffer_current);
+
+			// KURG: an invalid viewport camera must recover in one update.
+			application.window_busy = StringType("");
+			global::tl_edit = null_;
+			global::delta = 1.0;
+			for (int broken = 0; broken < 3; broken++) {
+				camera_work_reset(ScopeAny(application.id));
+				application.cam_work_jump = false;
+				if (broken == 0) application.cam_work_zoom = std::nan("");
+				if (broken == 1) application.cam_work_zoom_goal = INFINITY;
+				if (broken == 2) application.cam_work_focus = point3D(std::nan(""), 0.0, 0.0);
+				app_update_work_camera(ScopeAny(application.id));
+				require(std::isfinite((double)VarGetReal(application.cam_work_zoom)) && std::isfinite((double)VarGetReal(application.cam_work_angle_xy)));
+				VecType from(application.cam_work_from), focus(application.cam_work_focus);
+				require(std::isfinite((double)from.GetLength()) && std::isfinite((double)focus.GetLength()));
+			}
 		} catch (const QString& error) {
 			std::cerr << error.toStdString() << std::endl;
 			return 1;

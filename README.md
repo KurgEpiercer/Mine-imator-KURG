@@ -2,7 +2,7 @@
 
 A fork of **Mine-imator Simply Upscaled Build (MISU)** with extra animation tools.
 
-**Download:** grab `Mine-imator-KURG-v1.6-Windows-x64.zip` from the [latest release](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/latest).
+**Download:** grab `Mine-imator-KURG-v1.7-Windows-x64.zip` from the [latest release](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/latest).
 Once installed, the app checks this page for new versions and offers a one-click update.
 
 ## What KURG adds

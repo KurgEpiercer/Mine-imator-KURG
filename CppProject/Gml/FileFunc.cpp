@@ -258,6 +258,49 @@ namespace CppProject
 		return "";
 	}
 
+	// KURG: older versions could write NaN/infinity, which is not valid JSON and made the whole project unreadable.
+	// Replaces such numbers (outside of strings) with 0.
+	static QByteArray JsonRepairNumbers(const QByteArray& in)
+	{
+		static const char* bad[] = { "nan(ind)", "nan(snan)", "nan", "infinity", "inf" };
+		QByteArray out;
+		out.reserve(in.size());
+		BoolType inString = false;
+		for (int i = 0; i < in.size(); i++)
+		{
+			char c = in[i];
+			if (inString)
+			{
+				out += c;
+				if (c == '\\' && i + 1 < in.size())
+					out += in[++i];
+				else if (c == '"')
+					inString = false;
+				continue;
+			}
+			if (c == '"')
+				inString = true;
+			else
+			{
+				int start = i + (c == '-' ? 1 : 0), len = 0;
+				for (const char* b : bad)
+					if (in.mid(start, (int)qstrlen(b)).toLower() == b)
+					{
+						len = (int)qstrlen(b);
+						break;
+					}
+				if (len)
+				{
+					out += '0';
+					i = start + len - 1;
+					continue;
+				}
+			}
+			out += c;
+		}
+		return out;
+	}
+
 	IntType json_load_from_string(StringType json, IntType typeMapId = 0)
 	{
 		if (json.IsEmpty() || (!json.StartsWith("{") && !json.StartsWith("[")))
@@ -266,6 +309,17 @@ namespace CppProject
 		IntHashMap* typeMap = FindSubAssetOpt(IntHashMap, Map, typeMapId);
 		QJsonParseError jsonError;
 		QJsonDocument loadDoc = QJsonDocument::fromJson(json.ToUtf8(), &jsonError);
+		if (jsonError.error == QJsonParseError::IllegalValue || jsonError.error == QJsonParseError::IllegalNumber)
+		{
+			QJsonParseError repairError;
+			QJsonDocument repaired = QJsonDocument::fromJson(JsonRepairNumbers(json.ToUtf8()), &repairError);
+			if (!repairError.error)
+			{
+				WARNING("JSON contained invalid numbers, loaded them as 0");
+				loadDoc = repaired;
+				jsonError = repairError;
+			}
+		}
 		if (jsonError.error)
 		{
 			global::json_error = jsonError.errorString() + " on line " + NumStr(json.Left(jsonError.offset).Count("\n"));

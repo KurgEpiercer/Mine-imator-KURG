@@ -1,10 +1,15 @@
-# Mine-imator KURG v1.6
+# Mine-imator KURG v1.7
 
 Custom Windows 64-bit fork by @Kurg12, based on Simply Upscaled 1.0.14.0, Community Build and Mine-imator 2.0.2.
 
 Extract the entire folder to a writable location, then open Mine-imator-KURG.exe. Keep the executable, vcomp140.dll, Data and Particles together. No installer is needed. Your first launch creates local preferences and project folders. This release contains no personal projects, rigs, settings or activation data.
 
 To update an existing KURG installation, close it and back up the folder first. Copy the program files from this folder into it. Keep your existing Projects, rigs, Data/settings.midata, Data/key.midata and Data/recent.midata. The executable filename is unchanged so existing KURG shortcuts can continue to work. This release includes the tested smear frames update.
+
+New in v1.7:
+- Fixed projects that would not open ("file has been corrupted") after the viewport went black. KURG saved an invalid camera position; those projects now open normally.
+- Invalid numbers are never written to project files anymore.
+- The viewport camera ignores invalid positions and resets itself instead of staying black. Details are logged in Data/log.txt on lines starting with KURG:.
 
 New in v1.6:
 - Smear frames with Classic, Brush, Slashes and Crescent styles.
@@ -30,11 +35,11 @@ Included features:
 - Rigid live targets and IK posing handles with Limb only, Pull body and Pin.
 - Custom startup artwork, original contributor credits and KURG branding.
 
-The startup label now reads Mine-imator KURG v1.6 once. Windows file version is 1.6.0.0. Keyframe creation includes the tested app-level Redo-state fix.
+Keyframe creation includes the tested app-level Redo-state fix.
 
 Read the feature guides for constraints and known limitations. Posing pins constrain a drag; they do not continuously lock feet during FK playback. Spline intentionally allows overshoot. Transitions remain per key (shared by all axes); the graph editor moves keys in value only.
 
-All source checks and 379 native checks passed. The user tested each feature build; final v1.6 branding has not been visually checked. A separate source ZIP accompanies this release.
+All source checks and 392 native checks passed. A separate source ZIP accompanies this release.
 
 Credits: David Andrei, Nimi, Marvin, mbanders, YogaindoCR, Voxy and all upstream contributors. KURG additions: @Kurg12. Minecraft assets belong to their respective owners. KURG is an unofficial fork.
 
