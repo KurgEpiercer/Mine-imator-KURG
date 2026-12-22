@@ -20,7 +20,7 @@ function window_draw_startup()
 	
 	// Version
 	var trial = (trial_version ? " " + text_get("startup/trial") : "");
-	draw_button_text(text_get("startup/version", kurg_version_both + trial), (window_width / 2) + 259, floor((headersize/2) + (sprite_get_height(spr_logo)/2)) + 3, popup_switch, popup_about)
+	draw_button_text(kurg_version_both + trial, (window_width / 2) + 259, floor((headersize/2) + (sprite_get_height(spr_logo)/2)) + 3, popup_switch, popup_about)
 	
 	// KURG: update available
 	if (kurg_update_label() != "")
