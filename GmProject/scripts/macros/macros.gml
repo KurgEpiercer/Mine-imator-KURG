@@ -4,12 +4,12 @@ function macros()
 {
 	// Versions
 	#macro kurg_build_name               "Mine-imator KURG"
-	#macro kurg_build_version            "v1.8"
+	#macro kurg_build_version            "v1.8.1"
 	#macro kurg_build_title              (kurg_build_name + " " + kurg_build_version)
-	#macro kurg_update_build             19 // Raise with every release; the updater offers a higher number
+	#macro kurg_update_build             20 // Raise with every release; the updater offers a higher number
 	#macro link_kurg_update              "https://github.com/KurgEpiercer/Mine-imator-KURG/releases/latest/download/kurg-update.json"
 	#macro mineimator_version			"2.1 Pre-release 1"				// Base Mine-imator version
-	#macro mineimator_version_sub		"KURG v1.8"				// Mod name and version (e.g. "Community Build 1.0.0")
+	#macro mineimator_version_sub		"KURG v1.8.1"				// Mod name and version (e.g. "Community Build 1.0.0")
 	#macro mineimator_version_extra		"Build 1.1.0.0 (Beta 0)"		// Additional suffix (e.g. "Alpha 1" or "Pre-release 2")
 	#macro kurg_version_both             ("KURG " + kurg_build_version + " (Mine-imator " + mineimator_version + ")") // Shown wherever the app states its version
 	#macro mineimator_version_date		"2026.12.12"

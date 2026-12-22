@@ -58,7 +58,7 @@ function project_load_legacy_render(map)
 		glow_intensity = value_get_real(map[?"render_glow_intensity"], glow_intensity)
 		glint_speed = value_get_real(map[?"glint_speed"], glint_speed)
 		glint_strength = value_get_real(map[?"glint_strength"], glint_strength)
-		tonemapper = value_get_real(map[?"tonemapper"], tonemapper)
+		tonemapper = project_load_update_tonemapper(value_get_real(map[?"tonemapper"], tonemapper))
 		exposure = value_get_real(map[?"exposure"], exposure)
 		gamma = value_get_real(map[?"gamma"], gamma)
 

@@ -21,6 +21,8 @@ function project_load_values(map, arr)
 			{
 				if (index = e_value.FOG_TOP_CUTOFF)
 					arr[@ index] = tl_value_clamp(index, map[?key])
+				else if (index = e_value.CAM_FX_TONEMAPPER)
+					arr[@ index] = project_load_update_tonemapper(map[?key])
 				else
 					arr[@ index] = map[?key]
 				

@@ -2573,6 +2573,7 @@
     {"id":{"name":"project_load_template","path":"scripts/project_load_template/project_load_template.yy",},},
     {"id":{"name":"project_load_timeline","path":"scripts/project_load_timeline/project_load_timeline.yy",},},
     {"id":{"name":"project_load_update","path":"scripts/project_load_update/project_load_update.yy",},},
+    {"id":{"name":"project_load_update_tonemapper","path":"scripts/project_load_update_tonemapper/project_load_update_tonemapper.yy",},},
     {"id":{"name":"project_load_values_update_default","path":"scripts/project_load_values_update_default/project_load_values_update_default.yy",},},
     {"id":{"name":"project_load_values_update_name","path":"scripts/project_load_values_update_name/project_load_values_update_name.yy",},},
     {"id":{"name":"project_load_values_update","path":"scripts/project_load_values_update/project_load_values_update.yy",},},
