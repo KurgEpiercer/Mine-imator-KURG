@@ -31,7 +31,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 
 	// Channel groups the track supports
 	// Group 4 is KURG "All": every position/rotation/scale curve scaled to fit, changes go to the main transition
-	var groupnames = ["frameeditorposition", "frameeditorrotation", "frameeditorscale", "frameeditorbend", "timelinegraphall"];
+	var groupnames = ["frame_editor/position", "frame_editor/rotation", "frame_editor/scale", "frame_editor/bend", "timelinegraphall"];
 	var grouptypes = [e_value_type.TRANSFORM_POS, e_value_type.TRANSFORM_ROT, e_value_type.TRANSFORM_SCA, e_value_type.TRANSFORM_BEND, e_value_type.TRANSFORM_POS];
 	var groupfirst = [e_value.POS_X, e_value.ROT_X, e_value.SCA_X, e_value.BEND_ANGLE_X, e_value.POS_X];
 	var allok = (tl.value_type[e_value_type.TRANSFORM_POS] || tl.value_type[e_value_type.TRANSFORM_ROT] || tl.value_type[e_value_type.TRANSFORM_SCA]);
@@ -156,7 +156,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	}
 	var trnames = ["instant", "linear", timeline.transition_easein, timeline.transition_easeout, timeline.transition_easeinout];
 	var tricons = [icons.EASE_INSTANT, icons.EASE_LINEAR, icons.EASE_IN, icons.EASE_OUT, icons.EASE_IN_OUT];
-	var trtips = ["transitioninstant", "transitionlinear", "transitioneaseinquick", "transitioneaseoutquick", "transitioneaseinoutquick"];
+	var trtips = ["transition/instant", "transition/linear", "transition/quick_ease/in", "transition/quick_ease/out", "transition/quick_ease/in_out"];
 	for (var b = 0; b < 5; b++)
 	{
 		if (draw_button_icon("timelinegraphtransition" + string(b), bx, by, bh, bh, curtr == trnames[b], tricons[b], null, selfirst == null || tl.lock, trtips[b]))
@@ -198,7 +198,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 
 	// Vertical range: fit visible curves and keys, frozen while dragging so the point follows the mouse
 	var vmin, vmax;
-	if (string_pos("timelinegraph", window_busy) == 1 || window_busy == "timelinemovekeyframes")
+	if (string_pos("timelinegraph", window_busy) == 1 || window_busy == "timeline/move_keyframes")
 	{
 		vmin = timeline_graph_lock_min
 		vmax = timeline_graph_lock_max

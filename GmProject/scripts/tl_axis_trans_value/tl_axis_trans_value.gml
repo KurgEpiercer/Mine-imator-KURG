@@ -11,7 +11,7 @@ function tl_axis_trans_value(vid, p, v1, v2)
 	if (tr == "smooth" || tr == "spline")
 	{
 		tl_update_values_smooth()
-		var q = tl_key_trans(keyframe_next_values, tl_axis_trans_vid(vid));
+		var q = tl_key_trans(keyframe_next.value, tl_axis_trans_vid(vid));
 		if (tr == "spline")
 			return spline_curve(keyframe_smooth_before.value[vid], v1, v2, keyframe_smooth_after.value[vid], keyframe_progress, p[5], p[6], q[5], q[6])
 		return smooth_curve(keyframe_smooth_before.value[vid], v1, v2, keyframe_smooth_after.value[vid], keyframe_smooth_h0, keyframe_smooth_h1, keyframe_smooth_h2, keyframe_progress, p[5], p[6], q[5], q[6])

@@ -1,125 +1,107 @@
-/// render_high_shadows()
-
 function render_high_shadows()
 {
-	var resultsurftemp, specresultsurftemp, sampleoffset, sunout, samplestart, sampleend, lightlist;
-	sampleoffset = point3D(0, 0, 0)
-	sunout = (background_sunlight_color_final != c_black && background_sunlight_strength != 0)
+	var resultsurftemp, specresultsurftemp, sampleoffset, sunout, sundirect, samplestart, sampleend, lightlist, lightplanes, lightmat;
+	sampleoffset = point3D(0)
+	sunout = (env_sunlight_color_final != c_black)
+	sundirect = (render_sun_combined && !render_glint)
 	samplestart = 0
 	sampleend = 0
-	lightlist = array()
+	lightlist = []
+	lightplanes = []
 	
-	if (render_sample_current > 0)
-		render_shadow_blur_kernel = vec2(random_range(0.0, pi * 2), random_range(0.6, 1.4))
-	else
-		render_shadow_blur_kernel = vec2(0.0, 1.0)
-				
 	// Get visible lights
 	with (obj_timeline)
 	{
 		// Light source check
-		if (type != e_tl_type.POINT_LIGHT && type != e_tl_type.SPOT_LIGHT)
+		if (!type_is_light(type))
 			continue
 		
 		// Hidden
 		if (!value_inherit[e_value.VISIBLE] || hide)
 			continue
 		
+		// Build camera planes once, independent of the current sun/light projection
+		if (array_length(lightplanes) = 0)
+		{
+			lightmat = matrix_multiply(
+				matrix_create_lookat(cam_from, cam_to, cam_up),
+				matrix_build_projection_perspective_fov(-cam_fov, -render_ratio, cam_near, cam_far_prev)
+			)
+			lightmat = matrix_transpose(matrix_multiply(lightmat, aa_jitter_matrix))
+			lightplanes = [
+				vec4(1, 0, 0, 1),
+				vec4(-1, 0, 0, 1),
+				vec4(0, 1, 0, 1),
+				vec4(0, -1, 0, 1),
+				vec4(0, 0, 1, 1),
+				vec4(0, 0, -1, 1)
+			]
+			
+			for (var p = 0; p < 6; p++)
+			{
+				var plane = vec4_mul_matrix(lightplanes[p], lightmat);
+				lightplanes[p] = vec4_div(plane, vec3_length(plane))
+			}
+		}
+		
 		// Shadowless pointlight
 		if (type = e_tl_type.POINT_LIGHT && !shadows)
 		{
-			ds_list_add(render_shadowless_point_list, id)
+			if (tl_get_light_visible(lightplanes))
+				ds_list_add(render_shadowless_point_list, id)
+			
 			continue
 		}
-		
-		lightlist = array_add(lightlist, id)
+		if (type = e_tl_type.AREA_LIGHT && (max(0, value[e_value.LIGHT_AREA_SIZE_X]) <= 0 || max(0, value[e_value.LIGHT_AREA_SIZE_Z]) <= 0))
+			continue
+
+		array_push(lightlist, id)
+	}
+
+	render_shadow_cache_update(lightlist, sunout)
+
+	// Initialize targets
+	render_surface_shadows = surface_require(render_surface_shadows, render_width, render_height, false, surface_rgba16float)
+	render_surface_specular = surface_require(render_surface_specular, render_width, render_height, false, surface_rgba16float)
+	
+	// Local lights and fallback sunlight still need temporary targets
+	if (!sundirect || array_length(lightlist) > 0 || ds_list_size(render_shadowless_point_list) > 0)
+	{
+		render_surface_hdr[0] = surface_require(render_surface_hdr[0], render_width, render_height, true, surface_rgba16float)
+		render_surface_hdr[1] = surface_require(render_surface_hdr[1], render_width, render_height, false, surface_rgba16float)
 	}
 	
-	// Initialize targets
-	render_surface_shadows = surface_require(render_surface_shadows, render_width, render_height, false, true)
-	render_surface_specular = surface_require(render_surface_specular, render_width, render_height, false, true)
-	render_surface_hdr[0] = surface_require(render_surface_hdr[0], render_width, render_height, true, true)
-	render_surface_hdr[1] = surface_require(render_surface_hdr[1], render_width, render_height, true, true)
 	resultsurftemp = render_surface_hdr[0]
 	specresultsurftemp = render_surface_hdr[1]
 	
-	surface_set_target(render_surface_shadows)
-	{
-		draw_clear_alpha(background_ambient_color_final, 1)
-	}
-	surface_reset_target()
+	if (!sundirect)
+		surface_clear(render_surface_shadows, c_black)
 	
-	surface_set_target(render_surface_specular)
-	{
-		draw_clear_alpha(c_black, 1)
-	}
-	surface_reset_target()
-	
-	taa_matrix = taa_jitter_matrix
+	aa_matrix = aa_jitter_matrix
 	
 	#region Sun
 	
-	if (sunout)
+	if (sunout && !sundirect)
 	{
-		// Scatter position
-		if (render_sample_current > 1)
+		if (!render_sun_combined)
 		{
-			var xyang, zang, dis;
-			xyang = random(360)
-			zang = random_range(-180, 180)
-			dis = ((background_sunlight_angle * (project_render_distance / 2)) / 57.2958) / 2
-			sampleoffset[X] = lengthdir_x(dis, xyang) * lengthdir_x(1, zang)
-			sampleoffset[Y] = lengthdir_y(dis, xyang) * lengthdir_x(1, zang)
-			sampleoffset[Z] = lengthdir_z(dis, zang)
-		}
-		
-		var angle = vec3_add(vec3_mul(app.background_sun_direction, -5000), sampleoffset);
-		angle = vec3_normalize(vec3_mul(angle, -1))
-		
-		// Depth
-		cam_far = cam_far_prev
-		taa_matrix = MAT_IDENTITY
-		render_alpha_hash = app.project_render_shadows_transparent
-		render_alpha_hash_force = true
-		
-		render_update_cascades(angle)
-		
-		for (var i = 0; i < render_cascades_count; i++)
-		{
-			render_surface_sun_buffer[i] = surface_require(render_surface_sun_buffer[i], project_render_shadows_sun_buffer_size, project_render_shadows_sun_buffer_size)
-			surface_set_target(render_surface_sun_buffer[i])
+			render_high_shadows_sun()
+			surface_set_target_ext(0, resultsurftemp)
+			surface_set_target_ext(1, specresultsurftemp)
 			{
-				draw_clear(c_white)
-				render_world_start_sun(i)
-				render_world(e_render_mode.HIGH_LIGHT_SUN_DEPTH)
+				draw_clear(c_black)
+				render_world_start()
+				render_world(e_render_mode.HIGH_LIGHT_SUN)
 				render_world_done()
 			}
 			surface_reset_target()
 		}
 		
-		taa_matrix = taa_jitter_matrix
-		render_alpha_hash = app.project_render_alpha_mode
-		render_alpha_hash_force = false
-		
-		surface_set_target_ext(0, resultsurftemp)
-		surface_set_target_ext(1, specresultsurftemp)
-		{
-			draw_clear(c_black)
-			render_world_start()
-			
-			if (!project_render_engine)
-				render_world(e_render_mode.HIGH_LIGHT_SUN)
-			else
-				render_world(e_render_mode.HIGH_LIGHT_SUN_EX)
-				
-			render_world_done()
-		}
-		surface_reset_target()
-		
 		// Add to shadows
 		surface_set_target(render_surface_shadows)
 		{
-			gpu_set_blendmode(bm_add)
+			// Combined sunlight is already alpha-blended
+			gpu_set_blendmode_ext(render_sun_combined ? bm_one : bm_src_alpha, bm_one)
 			draw_surface_exists(resultsurftemp, 0, 0)
 			gpu_set_blendmode(bm_normal)
 		}
@@ -127,7 +109,7 @@ function render_high_shadows()
 		
 		surface_set_target(render_surface_specular)
 		{
-			gpu_set_blendmode(bm_add)
+			gpu_set_blendmode_ext(render_sun_combined ? bm_one : bm_src_alpha, bm_one)
 			draw_surface_exists(specresultsurftemp, 0, 0)
 			gpu_set_blendmode(bm_normal)
 		}
@@ -142,19 +124,23 @@ function render_high_shadows()
 	{
 		with (lightlist[i])
 		{
-			if (!value_inherit[e_value.VISIBLE] || hide || (render_view_current.render && hq_hiding) || (!render_view_current.render && lq_hiding))
+			if (!value_inherit[e_value.VISIBLE] || hide || !mode_visible[renderer_current])
 				continue
-				
-			if (render_sample_current > 1)
+			
+			if (type != e_tl_type.AREA_LIGHT && app.project_render_shadows_jittered && render_sample_current > 1)
 			{
 				var xyang, zang, dis;
 				xyang = random(360)
 				zang = random_range(-180, 180)
-				dis = value[e_value.LIGHT_SIZE]/2
+				dis = value[e_value.LIGHT_SIZE] * app.project_render_shadows_blur_size / 2
 				sampleoffset[X] = lengthdir_x(dis, xyang) * lengthdir_x(1, zang)
 				sampleoffset[Y] = lengthdir_y(dis, xyang) * lengthdir_x(1, zang)
 				sampleoffset[Z] = lengthdir_z(dis, zang)
 			}
+			
+			// Cull after jitter generation to retain later lights' sample positions
+			if (!tl_get_light_visible(lightplanes))
+				continue
 			
 			#region Point light
 			
@@ -167,41 +153,77 @@ function render_high_shadows()
 					continue
 				}
 				
-				if (true || app.project_render_legacy_rendering)
+				var atlasx, atlasy, atlassize;
+				atlasx = 0
+				atlasy = 0
+				atlassize = app.project_render_shadows_point_buffer_size
+				
+				var pointkey = "point:" + save_id;
+				if (render_shadow_cache_enabled)
+					render_surface_point_atlas_buffer = render_shadow_cache_surface(pointkey, atlassize * 3, atlassize * 2)
+				else
+					render_surface_point_atlas_buffer = surface_require(render_surface_point_atlas_buffer, atlassize * 3, atlassize * 2, true, surface_r32float)
+				
+				var pointcached, pointdirect, multiview;
+				pointcached = (render_shadow_cache_enabled && ds_map_exists(render_shadow_cache_ready, pointkey))
+				pointdirect = is_cpp()
+				
+				if (!pointcached && !pointdirect)
+					render_surface_point_buffer = surface_require(render_surface_point_buffer, atlassize, atlassize, true, surface_r32float)
+				
+				aa_matrix = MAT_IDENTITY
+				render_alpha_hash = render_alpha_hash_shadows
+				render_alpha_hash_force = true
+				
+				// Depth
+				if (!pointcached)
 				{
-					var atlasx, atlasy, atlassize;
-					atlasx = 0
-					atlasy = 0
-					atlassize = app.project_render_shadows_point_buffer_size
-					render_surface_point_atlas_buffer = surface_require(render_surface_point_atlas_buffer, atlassize * 3, atlassize * 2)
-					render_surface_point_buffer = surface_require(render_surface_point_buffer, atlassize, atlassize)
-				
-					taa_matrix = MAT_IDENTITY
-					render_alpha_hash = app.project_render_shadows_transparent
-					render_alpha_hash_force = true
-				
-					// Depth
-					for (var d = e_dir.EAST; d < e_dir.amount; d++)
+					// C++ renders all faces into one atlas without intermediate copies
+					if (pointdirect)
+					{
+						surface_set_target(render_surface_point_atlas_buffer)
+						gpu_set_blendmode_ext(bm_one, bm_zero)
+						draw_clear(c_white)
+					}
+					
+					for (var d = XP; d <= ZN; d++)
 					{
 						var look = dir_get_vec3(d);
-						if (d = e_dir.DOWN || d = e_dir.UP)
+						if (d = ZP || d = ZN)
 							look[Y] -= 0.0001
 					
-						surface_set_target(render_surface_point_buffer)
+						if (pointdirect)
+							render_set_viewport(atlasx, atlasy, atlassize, atlassize)
+						else
 						{
+							surface_set_target(render_surface_point_buffer)
+							gpu_set_blendmode_ext(bm_one, bm_zero)
 							draw_clear(c_white)
-							render_world_start_light(world_pos, point3D_add(world_pos, look), sampleoffset, id)
-							render_world(e_render_mode.HIGH_LIGHT_POINT_DEPTH)
+						}
 						
-							render_world_done()
-						}
-						surface_reset_target()
-					
-						surface_set_target(render_surface_point_atlas_buffer)
+						render_world_start_light(world_pos, point3D_add(world_pos, look), sampleoffset, id)
+						
+						// Enable multi-view rendering for a single depth render pass
+						multiview = (pointdirect && render_high_shadows_viewports(true, atlassize, render_proj_from, render_light_far));
+						
+						render_world(e_render_mode.HIGH_LIGHT_POINT_DEPTH)
+						render_world_done()
+						
+						if (multiview)
 						{
-							draw_surface(render_surface_point_buffer, atlasx, atlasy)
+							// Disable multi-view and stop processing other directions
+							render_high_shadows_viewports(false, atlassize, render_proj_from, render_light_far)
+							break
 						}
-						surface_reset_target()
+					
+						if (!pointdirect)
+						{
+							gpu_set_blendmode(bm_normal)
+							surface_reset_target()
+							surface_set_target(render_surface_point_atlas_buffer)
+							draw_surface(render_surface_point_buffer, atlasx, atlasy)
+							surface_reset_target()
+						}
 					
 						atlasx += atlassize
 					
@@ -211,136 +233,27 @@ function render_high_shadows()
 							atlasy += atlassize
 						}
 					}
-				
-					taa_matrix = taa_jitter_matrix
-					render_alpha_hash = app.project_render_alpha_mode
-					render_alpha_hash_force = false
-				
-					// Shadows
-					with (app)
+					
+					if (pointdirect)
 					{
-						surface_set_target_ext(0, resultsurftemp)
-						surface_set_target_ext(1, specresultsurftemp)
-						{
-							draw_clear(c_black)
-							render_world_start()
-						
-							if (!project_render_engine)
-								render_world(e_render_mode.HIGH_LIGHT_POINT)
-							else
-								render_world(e_render_mode.HIGH_LIGHT_POINT_EX)
-							
-							render_world_done()
-						}
+						gpu_set_blendmode(bm_normal)
 						surface_reset_target()
 					}
-				} else {
-					
-					
-					// === Dual-Paraboloid Shadow Mapping (DPSM) === //
-					proj_depth_paraboloid = true
-					
-					var atlasx, atlasy, atlassize;
-					atlasx = 0
-					atlasy = 0
-					atlassize = app.project_render_shadows_point_buffer_size
-					render_surface_point_atlas_buffer = surface_require(render_surface_point_atlas_buffer, atlassize, atlassize * 2)
-					render_surface_point_buffer = surface_require(render_surface_point_buffer, atlassize, atlassize)
-				
-					taa_matrix = MAT_IDENTITY;
-					render_alpha_hash = app.project_render_shadows_transparent;
-					render_alpha_hash_force = true;
-
-					for (var hemisphere = 0; hemisphere < 2; hemisphere++)
-					{
-					    proj_depth_hemisphere = hemisphere;
-
-					    surface_set_target(render_surface_point_buffer);
-					    {
-					        draw_clear(c_white);
-
-					        // IMPORTANT: always look forward
-					        var look = vec3(1, 0, 0);
-
-					        render_world_start_light(
-					            world_pos,
-					            point3D_add(world_pos, look),
-					            sampleoffset,
-					            id
-					        );
-
-					        render_world(e_render_mode.HIGH_LIGHT_POINT_DEPTH);
-					        render_world_done();
-					    }
-					    surface_reset_target();
-
-					    surface_set_target(render_surface_point_atlas_buffer);
-					    {
-					        var atlasy = hemisphere * atlassize;
-					        draw_surface(render_surface_point_buffer, 0, atlasy);
-					    }
-					    surface_reset_target();
-					}
-
-					taa_matrix = taa_jitter_matrix;
-					render_alpha_hash = app.project_render_alpha_mode;
-					render_alpha_hash_force = false;
-				
-					// Shadows
-					with (app)
-					{
-						surface_set_target_ext(0, resultsurftemp)
-						surface_set_target_ext(1, specresultsurftemp)
-						{
-							draw_clear(c_black)
-							render_world_start()
-						
-							if (!project_render_engine)
-								render_world(e_render_mode.HIGH_LIGHT_POINT)
-							else
-								render_world(e_render_mode.HIGH_LIGHT_POINT_EX)
-							
-							render_world_done()
-						}
-						surface_reset_target()
-					}
-					
-					proj_depth_paraboloid = false
 				}
-			}
-			
-			#endregion
-			#region Spot light
-			
-			else if (type = e_tl_type.SPOT_LIGHT)
-			{
-				var lookat = point3D_mul_matrix(point3D(0.0001, 1, 0), matrix);
-
-				taa_matrix = MAT_IDENTITY
-				render_alpha_hash = app.project_render_shadows_transparent
-				render_alpha_hash_force = true
 				
-				// Depth
-				render_surface_spot_buffer = surface_require(render_surface_spot_buffer, app.project_render_shadows_spot_buffer_size, app.project_render_shadows_spot_buffer_size)
-				surface_set_target(render_surface_spot_buffer)
+				if (render_shadow_cache_enabled && !pointcached)
+					render_shadow_cache_ready[?pointkey] = true
+				
+				// Restore light uniforms when the atlas was reused
+				if (pointcached)
 				{
-					draw_clear(c_white)
-					
-					render_world_start_light(world_pos, lookat, sampleoffset, id)
-					
-					// Only render depth for shadows if the light source isn't shadowless
-					if (shadows)
-						render_world(e_render_mode.HIGH_LIGHT_SPOT_DEPTH)
-					
+					render_world_start_light(world_pos, point3D_add(world_pos, dir_get_vec3(ZN)), sampleoffset, id)
 					render_world_done()
 				}
-				surface_reset_target()
 				
-				taa_matrix = taa_jitter_matrix
-				render_alpha_hash = app.project_render_alpha_mode
+				aa_matrix = aa_jitter_matrix
+				render_alpha_hash = render_alpha_hash_allowed && app.project_render_alpha_mode
 				render_alpha_hash_force = false
-				
-				render_light_shadow = shadows
 				
 				// Shadows
 				with (app)
@@ -350,12 +263,135 @@ function render_high_shadows()
 					{
 						draw_clear(c_black)
 						render_world_start()
-						
-						if (!project_render_engine)
-							render_world(e_render_mode.HIGH_LIGHT_SPOT)
-						else
-							render_world(e_render_mode.HIGH_LIGHT_SPOT_EX)
-							
+						render_world(e_render_mode.HIGH_LIGHT_POINT)
+						render_world_done()
+					}
+					surface_reset_target()
+				}
+			}
+			
+			#endregion
+			#region Spot light
+			
+			else if (type = e_tl_type.SPOT_LIGHT)
+			{
+				var lookat = point3D_mul_matrix(point3D(0.0001, 1, 0), matrix);
+				
+				aa_matrix = MAT_IDENTITY
+				render_alpha_hash = render_alpha_hash_shadows
+				render_alpha_hash_force = true
+				
+				// Depth
+				var spotkey = "spot:" + save_id;
+				if (render_shadow_cache_enabled)
+					render_surface_spot_buffer = render_shadow_cache_surface(spotkey, app.project_render_shadows_spot_buffer_size, app.project_render_shadows_spot_buffer_size)
+				else
+					render_surface_spot_buffer = surface_require(render_surface_spot_buffer, app.project_render_shadows_spot_buffer_size, app.project_render_shadows_spot_buffer_size, true, surface_r32float)
+				
+				if (!render_shadow_cache_enabled || !ds_map_exists(render_shadow_cache_ready, spotkey))
+				{
+					surface_set_target(render_surface_spot_buffer)
+					{
+						gpu_set_blendmode_ext(bm_one, bm_zero)
+					
+						draw_clear(c_white)
+					
+						render_world_start_light(world_pos, lookat, sampleoffset, id)
+					
+						// Only render depth for shadows if the light source isn't shadowless
+						if (shadows)
+							render_world(e_render_mode.HIGH_LIGHT_SPOT_DEPTH)
+					
+						render_world_done()
+					
+						gpu_set_blendmode(bm_normal)
+					}
+					surface_reset_target()
+					
+					if (render_shadow_cache_enabled)
+						render_shadow_cache_ready[?spotkey] = true
+				}
+				else
+				{
+					render_world_start_light(world_pos, lookat, sampleoffset, id)
+					render_world_done()
+				}
+				
+				aa_matrix = aa_jitter_matrix
+				render_alpha_hash = render_alpha_hash_allowed && app.project_render_alpha_mode
+				render_alpha_hash_force = false
+				
+				// Shadows
+				with (app)
+				{
+					surface_set_target_ext(0, resultsurftemp)
+					surface_set_target_ext(1, specresultsurftemp)
+					{
+						draw_clear(c_black)
+						render_world_start()
+						render_world(e_render_mode.HIGH_LIGHT_SPOT)
+						render_world_done()
+					}
+					surface_reset_target()
+				}
+			}
+			else if (type = e_tl_type.AREA_LIGHT)
+			{
+				var areasizex = max(0, value[e_value.LIGHT_AREA_SIZE_X]);
+				var areasizez = max(0, value[e_value.LIGHT_AREA_SIZE_Z]);
+				if (areasizex <= 0 || areasizez <= 0)
+					continue
+				var areakey = "area:" + save_id + ":" + string(areasizex) + ":" + string(areasizez)
+				sampleoffset = point3D(0)
+				var lookat = point3D_mul_matrix(vec3(0.0001, 1, 0), matrix)
+
+				aa_matrix = MAT_IDENTITY
+				render_alpha_hash = render_alpha_hash_shadows
+				render_alpha_hash_force = true
+
+				if (render_shadow_cache_enabled)
+					render_surface_spot_buffer = render_shadow_cache_surface(areakey, app.project_render_shadows_spot_buffer_size, app.project_render_shadows_spot_buffer_size)
+				else
+					render_surface_spot_buffer = surface_require(render_surface_spot_buffer, app.project_render_shadows_spot_buffer_size, app.project_render_shadows_spot_buffer_size, true, surface_r32float)
+
+				if (!render_shadow_cache_enabled || !ds_map_exists(render_shadow_cache_ready, areakey))
+				{
+					surface_set_target(render_surface_spot_buffer)
+					{
+						gpu_set_blendmode_ext(bm_one, bm_zero)
+						draw_clear(c_white)
+
+						render_world_start_light(world_pos, lookat, sampleoffset, id)
+
+						if (shadows)
+							render_world(e_render_mode.HIGH_LIGHT_SPOT_DEPTH)
+
+						render_world_done()
+						gpu_set_blendmode(bm_normal)
+					}
+					surface_reset_target()
+
+					if (render_shadow_cache_enabled)
+						render_shadow_cache_ready[?areakey] = true
+				}
+				else
+				{
+					render_world_start_light(world_pos, lookat, sampleoffset, id)
+					render_world_done()
+				}
+
+				aa_matrix = aa_jitter_matrix
+				render_alpha_hash = render_alpha_hash_allowed && app.project_render_alpha_mode
+				render_alpha_hash_force = false
+
+				with (app)
+				{
+					surface_set_target_ext(0, resultsurftemp)
+					surface_set_target_ext(1, specresultsurftemp)
+					{
+						draw_clear(c_black)
+						render_world_start()
+						render_world(e_render_mode.HIGH_LIGHT_SPOT)
 						render_world_done()
 					}
 					surface_reset_target()
@@ -392,84 +428,8 @@ function render_high_shadows()
 	render_high_shadows_shadowless()
 	
 	// Apply subsurface scattering
-	if (project_render_subsurface_samples > 0)
+	if (renderer_current = e_renderer.REALISTIC && project_render_subsurface_samples > 0)
 		render_high_subsurface_scatter()
 	
-	if (render_pass = e_render_pass.SHADOWS) 
-		render_pass_surf = surface_duplicate(render_surface_shadows)
-}
-
-function render_high_shadows_shadowless()
-{
-	if (ds_list_size(render_shadowless_point_list) > 0)
-	{
-		var resultsurftemp, lights, batches, specresultsurftemp;
-		lights = ds_list_size(render_shadowless_point_list)
-		batches = 0
-		render_light_tl = "Main"
-		
-		while (lights > 0)
-		{
-			for (var l = 0; l < 31; l++)
-			{
-				if (lights = 0)
-					continue
-					
-				var light = render_shadowless_point_list[| l + (batches * 31)];
-					
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 0] = light.world_pos[X]
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 1] = light.world_pos[Y]
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 2] = light.world_pos[Z]
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 3] = light.value[e_value.LIGHT_RANGE]
-					
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 4] = (color_get_red(light.value[e_value.LIGHT_COLOR]) / 255)
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 5] = (color_get_green(light.value[e_value.LIGHT_COLOR]) / 255)
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 6] = (color_get_blue(light.value[e_value.LIGHT_COLOR]) / 255)
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 7] = light.value[e_value.LIGHT_FADE_SIZE]
-					
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 8] = light.value[e_value.LIGHT_STRENGTH]
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 9] = light.value[e_value.LIGHT_SPECULAR_STRENGTH]
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 10] = (light.object_tag_int =  default_object_tag_int || app.project_render_legacy_rendering) ? -1 : light.object_tag_int
-				render_shadowless_point_data[render_shadowless_point_amount * 12 + 11] = 1
-				render_shadowless_point_amount++
-				lights--
-			}
-			
-			// Render lights
-			resultsurftemp = render_surface_hdr[0]
-			specresultsurftemp = render_surface_hdr[1]
-			
-			surface_set_target_ext(0, resultsurftemp)
-			surface_set_target_ext(1, specresultsurftemp)
-			{
-				draw_clear(c_black)
-				render_world_start()
-				render_world(e_render_mode.HIGH_LIGHT_POINT_SHADOWLESS)
-				render_world_done()
-			}
-			surface_reset_target()
-			
-			// Add to final shadow surface
-			surface_set_target(render_surface_shadows)
-			{
-				gpu_set_blendmode(bm_add)
-				draw_surface_exists(resultsurftemp, 0, 0)
-				gpu_set_blendmode(bm_normal)
-			}
-			surface_reset_target()
-				
-			surface_set_target(render_surface_specular)
-			{
-				gpu_set_blendmode(bm_add)
-				draw_surface_exists(specresultsurftemp, 0, 0)
-				gpu_set_blendmode(bm_normal)
-			}
-			surface_reset_target()
-				
-			batches++
-			render_shadowless_point_amount = 0
-		}
-			
-		ds_list_clear(render_shadowless_point_list)
-	}
+	render_pass_capture(e_render_pass.SHADOWS, render_surface_shadows)
 }

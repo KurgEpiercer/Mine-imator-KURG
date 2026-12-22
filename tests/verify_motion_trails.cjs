@@ -12,7 +12,7 @@ function fixture() {
     X:0,Y:1,Z:2, setting_overlay_motion_trails:false, window_state:'project',
     tl_edit:null, history_resource_update:false, timeline_marker:0,
     motion_trail_tl:null,motion_trail_frames:[],motion_trail_times:[],motion_trail_points:[],
-    e_tl_type:{BODYPART:'limb'},e_value_type:{TRANSFORM_POS:'position'},
+    e_tl_type:{MODEL_PART:'limb'},e_value_type:{TRANSFORM_POS:'position'},
     e_value:{BEND_ANGLE_X:'bx',BEND_ANGLE_Y:'by',BEND_ANGLE_Z:'bz'},
     e_part:{UPPER:'upper',LOWER:'lower',RIGHT:'right',LEFT:'left',FRONT:'front',BACK:'back'},
     floor:Math.floor,max:Math.max,array_create:(n,v)=>Array(n).fill(v),
@@ -118,12 +118,12 @@ test('ordinary and non-bending parts follow the world origin',()=>{
 });
 test('settings persist while sampled positions never enter project serialization',()=>{
   assert.match(read('settings_startup'),/setting_overlay_motion_trails = false/);
-  assert.match(read('settings_load'),/viewportmap\[\?"overlay_motion_trails"\]/);
+  assert.match(read('settings_load'),/kurgmap\[\?"overlay_motion_trails"\]/);
   assert.match(read('settings_save'),/json_save_var_bool\("overlay_motion_trails", setting_overlay_motion_trails\)/);
   assert.match(read('project_reset'),/action_motion_trail_clear\(\)/);
-  assert.ok(read('app_update_animate').indexOf('view_motion_trail_update()')<read('app_update_animate').indexOf('history_resource_update = false'));
+  assert.ok(read('app_update_animate').indexOf('view_motion_trail_update()')<read('app_update_animate').lastIndexOf('history_resource_update = false'));
   for(const n of ['project_save_timeline','project_save_values','keyframes_save'])assert.doesNotMatch(read(n),/motion_trail/);
-  assert.ok(read('view_update_surface').includes('if (setting_overlay_motion_trails)'));
+  assert.ok(read('view_update_gizmos').includes('if (setting_overlay_motion_trails)'));
   assert.ok(read('menu_overlay_settings').includes('viewoverlaysmotiontrails'));
 });
 test('layer adjustment tracks follow their real target endpoint',()=>{

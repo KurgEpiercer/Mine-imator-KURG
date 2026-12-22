@@ -70,13 +70,13 @@ test('ghosts use distinct tints and restore the active render mode and shader',(
   assert.equal(f.draws[0][7],0.25);assert.equal(f.ctx.render_mode,99);assert.equal(f.ctx.render_shader_obj,original);
 });
 test('isolated bend meshes copy the sampled bend and register only newly-owned buffers',()=>{
-  const f=fixture(),tl={type:'BODYPART',model_part:{generated:8},model_shape_alpha_map:9};
+  const f=fixture(),tl={type:'MODEL_PART',model_part:{generated:8},model_shape_alpha_map:9};
   const bend=[30,0,0],pose=[[tl,'matrix',bend]];f.ctx.view_onion_prepare_pose(pose);
   assert.deepEqual(bend,[30,0,0]);assert.deepEqual(Array.from(pose[0][4]),[8]);
   f.ctx.view_onion_free_pose(pose);assert.deepEqual(f.freed,[8]);assert.equal(pose[0][3].destroyed,true);
 });
 test('borrowed default meshes are never destroyed',()=>{
-  const f=fixture(),tl={type:'BODYPART',model_part:{generated:4},model_shape_alpha_map:9};
+  const f=fixture(),tl={type:'MODEL_PART',model_part:{generated:4},model_shape_alpha_map:9};
   const pose=[[tl,'matrix',[0,0,0]]];f.ctx.view_onion_prepare_pose(pose);f.ctx.view_onion_free_pose(pose);
   assert.equal(f.freed.length,0);
 });
@@ -88,24 +88,23 @@ test('clearing releases both pose caches and disabling also frees viewport surfa
   assert.equal(f.view.surface_onion_next,null);assert.equal(f.ctx.onion_dirty,true);
 });
 test('temporary silhouette rendering restores live matrices and mesh maps',()=>{
-  const f=fixture(),oldMap={},tl={type:'BODYPART',matrix_render:'live',model_shape_vbuffer_map:oldMap};
-  tl.render_world_tl_obj=function(){assert.equal(this.matrix_render,'sampled');assert.equal(this.model_shape_vbuffer_map,'ghost');};
-  Object.assign(f.ctx,{surface_require:()=>44,draw_clear_alpha(){},render_world_start(){},render_world_done(){},render_world_tl_reset(){},render_set_uniform_color(){}});
+  const f=fixture(),oldMap={},tl={type:'MODEL_PART',matrix_render:'live',model_shape_vbuffer_map:oldMap};
+  tl.render_world_tl_fast=function(){assert.equal(this.matrix_render,'sampled');assert.equal(this.model_shape_vbuffer_map,'ghost');};
+  Object.assign(f.ctx,{surface_require:()=>44,draw_clear_alpha(){},render_world_start(){},render_world_done(){},render_world_tl_reset(){},render_set_uniform_color(){},e_uniform:{REPLACE_COLOR:1}});
   vm.runInContext(translate(read('view_onion_render_pose')),f.ctx);
   assert.equal(f.ctx.view_onion_render_pose([[tl,'sampled',[], 'ghost',[]]],null),44);
   assert.equal(tl.matrix_render,'live');assert.equal(tl.model_shape_vbuffer_map,oldMap);
 });
 test('sampling guards suppress audio, particles, frame skipping and live resource rebuilds',()=>{
-  assert.match(read('tl_update_values'),/if \(!app\.editor_pose_sampling && type = e_tl_type\.AUDIO/);
-  assert.match(read('tl_update_values'),/if \(!app\.editor_pose_sampling && type = e_temp_type\.PARTICLE_SPAWNER/);
-  assert.match(read('tl_update_matrix'),/if \(!app\.editor_pose_sampling && \(\(curtl\.value\[e_value.MODIFIER_FRAMESKIP/);
+  assert.match(read('tl_update_values'),/if \(!temppose && !app\.editor_pose_sampling && type = e_tl_type\.AUDIO/);
+  assert.match(read('tl_update_values'),/if \(!temppose && !app\.editor_pose_sampling && type = e_tl_type\.PARTICLE_SPAWNER/);
   assert.match(read('tl_update_matrix'),/if \(!app\.editor_pose_sampling && lasttex/);
-  assert.match(read('tl_update_matrix'),/if \(!app\.editor_pose_sampling && \(value_inherit\[e_value.ALPHA/);
+  assert.match(read('tl_update_matrix'),/if \(!app\.editor_pose_sampling && \(appearanceupdate \|\| bendupdate\)/);
 });
 test('preferences persist, caches reset with projects, and export renderers have no onion hook',()=>{
   assert.match(read('settings_startup'),/setting_overlay_onion_skin = false/);
   assert.match(read('settings_save'),/json_save_var_bool\("overlay_onion_skin", setting_overlay_onion_skin\)/);
-  assert.match(read('settings_load'),/viewportmap\[\?"overlay_onion_skin"\]/);
+  assert.match(read('settings_load'),/kurgmap\[\?"overlay_onion_skin"\]/);
   assert.match(read('project_reset'),/view_onion_clear\(\)/);
   assert.match(read('view_update_surface'),/view_onion_draw\(view\)/);
   for(const n of ['project_save_timeline','project_save_values','render_high','render_low'])assert.doesNotMatch(read(n),/onion/);

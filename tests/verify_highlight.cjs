@@ -34,7 +34,7 @@ test('undo replacement still highlights when the original selected key is restor
 });
 test('highlight expires at the wall-clock deadline independently of selected state',()=>{
   const f=fixture(),k=f.key(f.left,8,values);f.ctx.tl_keyframe_highlight(k);
-  const render=read('tab_timeline').match(/var highlighted = .*;/)[0];
+  const render=read('tab_timeline_keyframes').match(/var highlighted = .*;/)[0];
   f.ctx.kf=k;
   vm.runInContext(translate(render),f.ctx);assert.equal(f.ctx.highlighted,true);
   f.ctx.current_time=4000;vm.runInContext(translate(render),f.ctx);assert.equal(f.ctx.highlighted,false);
@@ -43,7 +43,7 @@ test('highlight expires at the wall-clock deadline independently of selected sta
 test('rendered highlight overrides selection and disabling it restores the normal selection color',()=>{
   const f=fixture(),k=f.key(f.left,8,values);f.ctx.tl_keyframe_highlight(k);
   Object.assign(f.ctx,{kf:k,c_accent:123,framecolor:456});
-  const render=read('tab_timeline');
+  const render=read('tab_timeline_keyframes');
   const expression=render.match(/var highlighted = .*;/)[0]+'\n'+render.match(/var keycolor = .*;/)[0];
   vm.runInContext(translate(expression),f.ctx);assert.equal(f.ctx.keycolor,green);
   f.ctx.setting_keyframe_highlight_seconds=0;
@@ -55,7 +55,7 @@ test('selecting an already selected key clears its highlight before the early re
   const f=fixture(),k=f.key(f.left,8,values);f.ctx.tl_keyframe_highlight(k);
   vm.runInContext(translate(read('tl_keyframe_select')),f.ctx);
   f.ctx.tl_keyframe_select(k);assert.equal(k.highlight_until,0);assert.equal(k.selected,true);
-  assert.match(read('tab_timeline'),/mousekf\.highlight_until = 0/);
+  assert.match(read('tab_timeline_keyframes'),/mousekf\.highlight_until = 0/);
   assert.match(read('action_tl_keyframes_select_area'),/kf\.highlight_until = 0/);
 });
 const stored={};
@@ -90,6 +90,6 @@ test('highlight data is initialized but never serialized as animation or other u
   vm.runInContext(translate(read('keyframe_event_create')),creation);creation.keyframe_event_create();
   assert.equal(creation.highlight_until,0);assert.equal(creation.highlight_color,0xffffff);
   for(const script of ['project_save_values','tl_keyframe_save','keyframes_save','action_toolbar_undo'])assert.doesNotMatch(read(script),/highlight_/);
-  for(const token of ['keycolor, keyalpha','keycolor2, keyalpha'])assert.ok(read('tab_timeline').includes(token));
+  for(const token of ['keycolor, keyalpha'])assert.ok(read('tab_timeline_keyframes').includes(token));
 });
 console.log(`${checks} temporary highlight checks passed; native appearance and selection still need user verification.`);

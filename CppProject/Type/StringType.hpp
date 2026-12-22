@@ -54,7 +54,7 @@ namespace CppProject
 		inline StringType ToUpper() const { return QStr().toUpper(); }
 		inline StringType ToLower() const { return QStr().toLower(); }
 
-		// Check string contents for substring
+		// Check string contents for substring.
 		inline BoolType Contains(const StringType& subStr) const { return QStr().contains(subStr); }
 		inline BoolType StartsWith(const StringType& subStr) const { return QStr().startsWith(subStr); }
 		inline BoolType EndsWith(const StringType& subStr) const { return QStr().endsWith(subStr); }
@@ -76,7 +76,7 @@ namespace CppProject
 		// Registers a predefined string to the main table and returns its id.
 		static IntType Add(const char* str);
 
-		// Add all GML strings
+		// Add all GML strings.
 		static void AddGMLStrings();
 
 		// Start a multi-threaded OpenMP task.
@@ -117,6 +117,7 @@ namespace CppProject
 			QHash<IntType, TableEntry> entries; // Map string id to entry
 			QHash<QString, IntType> idMap; // Map QString to id
 			QHash<IntType, IntType> mainIdMap; // String id on thread table to main table id
+			QHash<IntType, IntType> mainRefChanges; // Main table reference changes during OpenMP work
 			IntType nextId = 0;
 			IntType startId = 0;
 		};
@@ -137,6 +138,6 @@ namespace CppProject
 		static QHash<QThread*, QThreadData*> qThreadData;
 	};
 
-	// StringType id used for hash table
-	static uint qHash(const StringType& key) { return key.GetId(); }
+	// StringType id used for hash table.
+	inline uint qHash(const StringType& key, uint seed = 0) { return ::qHash(key.GetId(), seed); }
 }

@@ -2,6 +2,7 @@
 #include "Generated/Scripts.hpp"
 #include "FastVector.hpp"
 #include "Render/Mesh.hpp"
+#include "NBT.hpp"
 
 #define PREVIEW_ZNEAR 1.0
 #define PREVIEW_ZFAR 10000.0
@@ -37,9 +38,11 @@ namespace CppProject
 	struct Chunk;
 	struct Map;
 	struct NbtCompound;
+	struct NbtList;
 	struct Preview;
 	struct Region;
 	struct RegionLoader;
+	struct SchematicExport;
 	struct Script;
 	struct Section;
 	struct Shader;
@@ -55,18 +58,21 @@ namespace CppProject
 		WorldVec(const VecType& vec) : x(vec.x), y(vec.y), z(vec.z) {}
 		WorldVec(IntType x, IntType y, IntType z) : x(x), y(y), z(z) {}
 
-		WorldVec operator+(const WorldVec& vec) const;
-		WorldVec operator-(const WorldVec& vec) const;
-		WorldVec operator*(const WorldVec& vec) const;
-		WorldVec operator+(IntType in) const;
-		WorldVec operator-(IntType in) const;
-		WorldVec operator*(IntType in) const;
+		bool operator==(const WorldVec& vec) const { return x == vec.x && y == vec.y && z == vec.z; }
+		IntType& operator[](IntType axis) { return axis == X_ ? x : (axis == Y_ ? y : z); }
+		const IntType& operator[](IntType axis) const { return axis == X_ ? x : (axis == Y_ ? y : z); }
+		WorldVec operator+(const WorldVec& vec) const { return { x + vec.x, y + vec.y, z + vec.z }; }
+		WorldVec operator-(const WorldVec& vec) const { return { x - vec.x, y - vec.y, z - vec.z }; }
+		WorldVec operator*(const WorldVec& vec) const { return { x * vec.x, y * vec.y, z * vec.z }; }
+		WorldVec operator+(IntType in) const { return { x + in, y + in, z + in }; }
+		WorldVec operator-(IntType in) const { return { x - in, y - in, z - in }; }
+		WorldVec operator*(IntType in) const { return { x * in, y * in, z * in }; }
 		operator VecType() const;
 
 		IntType x, y, z;
 	};
 
-	// World box with a start (inclusive) and end position (exclusive)
+	// World box with a start (inclusive) and end position (exclusive).
 	struct WorldBox
 	{
 		WorldBox() {};
@@ -87,7 +93,7 @@ namespace CppProject
 	// Compressed block vertex
 	struct WorldVertex
 	{
-		WorldVertex(const WorldVec& regionPos, uint16_t blockData);
+		WorldVertex(const WorldVec& regionPos, uint32_t blockData);
 
 		// Setup shader attributes
 		static void SetAttributes();
@@ -99,7 +105,7 @@ namespace CppProject
 	// Stores color tint of a biome.
 	struct BiomeTint
 	{
-		IntType grass, foliage; //, water; // TODO: fix water tint
+		IntType grass, foliage, water;
 	};
 
 	// Determines how a block will be rendered in the preview, compressed into a 8 bit value.
@@ -131,8 +137,8 @@ namespace CppProject
 		{
 			NONE,
 			GRASS,
-			FOLIAGE
-			//WATER // TODO: fix water tint
+			FOLIAGE,
+			WATER
 		};
 
 		uint16_t topPos, sidePos;
@@ -168,13 +174,14 @@ namespace CppProject
 	struct SaveInfo
 	{
 		QString name;
+		IntType version, dataVersion = 0;
 		BoolType hasPlayer;
 		VecType spawnPos, playerPos, playerRot;
 		QString playerDim;
 		QHash<QString, QDir> dimDir;
 	};
 
-	// Handles regions in an opened world
+	// Handles regions in an opened world.
 	struct World
 	{
 		// Initialize lookup tables and generate preview texture.
@@ -186,8 +193,11 @@ namespace CppProject
 		// Closes the currently opened world.
 		static void Close();
 
-		// Generates a collection of builder sections from a box in the opened world,.
-		static void GenerateBuilderSections(const WorldBox& box);
+		// Generate builder sections from a box in the opened world.
+		static void GenerateBuilderSections(const WorldBox& box, SchematicExport* schematic = nullptr);
+
+		// Process supported entities after filtering builder sections.
+		static void ProcessBuilderEntities(SchematicExport* schematic = nullptr);
 
 		// Adds a save from the given root directory, returns whether successful.
 		static BoolType AddSave(QString dir);
@@ -195,12 +205,8 @@ namespace CppProject
 		// Apply the selected block filter settings, returns whether the world needs reloading.
 		static BoolType ApplyFilter();
 
-		// Block filter mode
-		enum FilterMode
-		{
-			REMOVE = 0,
-			KEEP = 1
-		};
+		// Export the blocks and block entities inside the selected box.
+		static void ExportSchematic(const WorldBox& box, const QString& filename);
 
 		static QDir currentRegionsDir;
 		static Preview* preview;
@@ -223,6 +229,9 @@ namespace CppProject
 
 		// Cancel the world import.
 		void Cancel();
+
+		// Export a schematic file.
+		void ExportSchematic();
 
 	public:
 		Preview();
@@ -248,6 +257,9 @@ namespace CppProject
 		// Go to the player or start position.
 		void GoToPlayer();
 
+		// Go to a specified X/Z position.
+		void GoToPosition(IntType x, IntType z);
+
 		// Set selection size.
 		void SetSelectionSize(VecType size);
 
@@ -269,8 +281,11 @@ namespace CppProject
 		};
 
 		Mode mode = DEFAULT;
-		BoolType hasPlayer = false, resetUpdate = false;
+		BoolType hasPlayer = false, resetUpdate = false, filterActive = false;
 		QString dimension = "";
+		QString exportFilename;
+		WorldBox exportBox;
+
 		Matrix matrixV, matrixP, playerM, selectionM;
 		RealType camAngleXY, camAngleZ, camTargetDis;
 		VecType camPos, camTarget, spawnPos, playerPos, playerRot;
@@ -283,6 +298,7 @@ namespace CppProject
 			RealType angleZStart, angleZEnd;
 			BoolType animateCamPos = false;
 		} camAnim;
+
 		QVector<Region*> openLoadRegions;
 		WorldVec worldOriginPos;
 
@@ -321,7 +337,7 @@ namespace CppProject
 		~Region();
 
 		// Load the region chunks on a separate thread.
-		void Load(const WorldBox& box = WorldBox());
+		void Load(const WorldBox& box = WorldBox(), SchematicExport* schematic = nullptr);
 
 		// Returns the current loading progress as a value between 0-1.
 		RealType GetLoadProgress();
@@ -426,7 +442,7 @@ namespace CppProject
 		RealType loadProgress = 0.0, loadProgressTarget = 0.0;
 		IntType numTimelines = 0;
 
-		// Per layer mesh data
+		// Per layer mesh data.
 		struct MeshData
 		{
 			IntType numVertices = 0, numIndices = 0;
@@ -438,7 +454,7 @@ namespace CppProject
 		static RegionLoader* loader;
 	};
 
-	// Load regions on a separate thread
+	// Load regions on a separate thread.
 	struct RegionLoader : public QObject
 	{
 		Q_OBJECT
@@ -452,13 +468,13 @@ namespace CppProject
 		void UpdateLoadRegions();
 
 	public:
-		BoolType active = true;
+		std::atomic<BoolType> active{ true };
 	};
 
-	// A collection of sections
+	// A collection of sections.
 	struct Chunk
 	{
-		Chunk(Region* region, QByteArray& data, const WorldBox& box);
+		Chunk(Region* region, QByteArray& data, const WorldBox& box, SchematicExport* schematic = nullptr);
 		~Chunk();
 
 		// Generate triangles to add to the region mesh.
@@ -468,10 +484,14 @@ namespace CppProject
 		enum FaceDirection : int;
 		struct Mesh;
 		struct FaceData;
-		void GenerateFaceTriangles(Mesh& mesh, FaceDirection dir, Heap<FaceData>& faceData, uint16_t x, uint16_t y, uint16_t z, const WorldVec& startPos, const WorldVec& endPos);
+		void GenerateFaceTriangles(Mesh& mesh, FaceDirection dir, const FaceData& face, uint16_t x, uint16_t y, uint16_t z, const WorldVec& startPos, const WorldVec& endPos);
 
 		// Free unused preview data.
 		void FreePreviewData();
+
+		// Copy original block states and block entities into a schematic.
+		void ExportSchematic(const WorldBox& box, NbtCompound& palette, Heap<uint32_t>& indices, NbtList& entities, BoolType applyFilter);
+		void ExportLegacySchematic(const WorldBox& box, NbtCompound& schematic, BoolType applyFilter);
 
 		// Block format
 		enum Format : int
@@ -480,7 +500,8 @@ namespace CppProject
 			JAVA_1_2, // Anvil format, sections with byte arrays
 			JAVA_1_13 = 1451, // The flattening, palettes in sections
 			JAVA_1_16 = 2529, // Long array index bits snapped to 64
-			JAVA_1_18 = 2838 // Lowercase keys in sections
+			JAVA_1_18 = 2838, // Lowercase keys in sections
+			JAVA_26_3 = 5009 // Palette string lists, empty names, lowercase properties
 		};
 
 		// Face direction
@@ -498,7 +519,7 @@ namespace CppProject
 		// Stores the faces added to a block in the section.
 		struct FaceData
 		{
-			uint16_t blockData[FaceDirectionAmount];
+			uint32_t blockData[FaceDirectionAmount];
 		};
 
 		// Stores the vertices in a chunk.
@@ -508,7 +529,7 @@ namespace CppProject
 			uint32_t index;
 		};
 
-		IntType x, z, regionIndex = 0;
+		IntType x = 0, z = 0, regionIndex = 0;
 		WorldVec regionPos;
 		Region* region = nullptr;
 		Format format;
@@ -516,13 +537,16 @@ namespace CppProject
 		Heap<uint16_t> legacyBiomes;
 		BoolType leftEdge, rightEdge, backEdge, frontEdge;
 		BoolType error = false;
+		IntType dataVersion = 0;
+		NbtCompound* exportData = nullptr;
 		QVector<BlockEntity> blockEntities;
 		IntType numTimelines = 0;
 
 		struct Mesh
 		{
-			Heap<FaceData> faceData[CHUNK_SECTIONS];
-			Heap<VertexData> vertexData[CHUNK_SECTIONS];
+			FaceData* faceData[CHUNK_SECTIONS] = {};
+			VertexData* vertexData[CHUNK_SECTIONS + 1] = {};
+			uint8_t faceDirections[CHUNK_SECTIONS] = {};
 			FastVector<WorldVertex> vertices;
 			FastVector<uint32_t> indices;
 			IntType vertexOffset, indexOffset; // Offset in region mesh
@@ -549,7 +573,7 @@ namespace CppProject
 		void ParseBiomePalettePreview(NbtCompound* nbt, Chunk::Format format);
 
 		// Parse a long array of block/biome palette indices.
-		void ParsePaletteIndices(const Heap<int64_t>& dataArray, Heap<uint16_t>& paletteIndices, IntType paletteSize, Chunk::Format format, IntType minBits = 1);
+		static void ParsePaletteIndices(const Heap<int64_t>& dataArray, Heap<uint16_t>& paletteIndices, IntType paletteSize, Chunk::Format format, IntType minBits = 1);
 
 		// Generate the faces of a solid/transparent block in the section.
 		void GenerateFaces(Region::GenerateMode mode, const WorldVec& startPos, const WorldVec& endPos);
@@ -573,13 +597,13 @@ namespace CppProject
 		BuilderState& GetBuilderState(const WorldVec& pos);
 
 		// Returns the render model id at a position in the section from the given builder coordinates.
-		int16_t& GetRenderModel(const WorldVec& pos);
+		int32_t& GetRenderModel(const WorldVec& pos);
 
 		IntType chunkIndex = 0;
 		Chunk* chunk = nullptr;
 		Region* region = nullptr;
 
-		// The type of data stored in the section
+		// The type of data stored in the section.
 		enum DataType
 		{
 			NONE,
@@ -607,7 +631,7 @@ namespace CppProject
 			IntType sizeXY, sizeTotal;
 			FastVector<BuilderState> palette;
 			Heap<uint16_t> paletteIndices;
-			Heap<int16_t> renderModelIds;
+			Heap<int32_t> renderModelIds;
 			FastVector<ArrType> renderModelMultipartIds;
 		} builder;
 
@@ -623,12 +647,11 @@ namespace CppProject
 		static Section* GetSection(const WorldVec& pos);
 
 		static Heap<Section*> sections;
-		static WorldVec size, offset, sectionsDim;
+		static WorldVec size, offset, sectionsNum;
 		static IntType sectionsXY;
 		static QHash<StringType, obj_block*> mcBlockIdObjMap, filteredMcBlockIdObjMap;
 		static QHash<StringType, ArrType> mcBlockIdStateVarsMap;
 		static obj_block* filteredMcLegacyBlockIdObj[256][16];
 		static Heap<obj_block*> blocks;
-		static Heap<obj_block_render_model*> renderModels;
 	};
 }

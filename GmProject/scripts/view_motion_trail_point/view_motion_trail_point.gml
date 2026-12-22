@@ -7,7 +7,7 @@ function view_motion_trail_point(tl)
 		if (instance_exists(target))
 			return view_motion_trail_point(target)
 	}
-	if (tl.type != e_tl_type.BODYPART || tl.model_part = null)
+	if (tl.type != e_tl_type.MODEL_PART || tl.model_part = null)
 		return array_copy_1d(tl.world_pos)
 	var part = tl.model_part;
 	if (part.bend_part = null || part.bend_end_offset <= 0)

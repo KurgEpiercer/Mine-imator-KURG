@@ -1,12 +1,15 @@
-/// tl_value_interpolate(valueid, percent, valuestart, valueend)
 /// @arg valueid
 /// @arg percent
 /// @arg valuestart
 /// @arg valueend
+/// CppGen variant valuestart
+/// CppGen variant valueend
+/// CppGen ConstRef valuestart
+/// CppGen ConstRef valueend
 
-function tl_value_interpolate(vid, p, val1, val2, smooth = false)
+function tl_value_interpolate(valueid, p, valuestart, valueend, smooth = false)
 {
-	switch (vid)
+	switch (valueid)
 	{
 		case e_value.RGB_ADD:
 		case e_value.RGB_SUB:
@@ -17,40 +20,55 @@ function tl_value_interpolate(vid, p, val1, val2, smooth = false)
 		case e_value.MIX_COLOR:
 		case e_value.GLOW_COLOR:
 		case e_value.SUBSURFACE_COLOR:
+		case e_value.FOG_RAMP_LOW:
+		case e_value.FOG_RAMP_HIGH:
+		case e_value.FOG_VOLUME_COLOR:
+		case e_value.FOG_VOLUME_EXTINCTION_COLOR:
+		case e_value.FOG_EMISSIVE_COLOR:
 		case e_value.LIGHT_COLOR:
-		case e_value.CAM_BLOOM_BLEND:
-		case e_value.CAM_COLOR_BURN:
-		case e_value.CAM_VIGNETTE_COLOR:
-		case e_value.CAM_OUTLINE_COLOR:
-		case e_value.CAM_BLACK_LINES_COLOR:
-		case e_value.BG_SKY_COLOR:
-		case e_value.BG_SKY_CLOUDS_COLOR:
-		case e_value.BG_SUNLIGHT_COLOR:
-		case e_value.BG_AMBIENT_COLOR:
-		case e_value.BG_NIGHT_SKY_COLOR:
-		case e_value.BG_NIGHT_SKY_CLOUDS_COLOR:
-		case e_value.BG_NIGHT_SKY_STARS_COLOR:
-		case e_value.BG_NIGHT_COLOR:
-		case e_value.BG_GRASS_COLOR:
-		case e_value.BG_FOLIAGE_COLOR:
-		case e_value.BG_DRY_FOLIAGE_COLOR:
-		case e_value.BG_WATER_COLOR:
-		case e_value.BG_LEAVES_OAK_COLOR:
-		case e_value.BG_LEAVES_SPRUCE_COLOR:
-		case e_value.BG_LEAVES_BIRCH_COLOR:
-		case e_value.BG_LEAVES_JUNGLE_COLOR:
-		case e_value.BG_LEAVES_ACACIA_COLOR:
-		case e_value.BG_LEAVES_DARK_OAK_COLOR:
-		case e_value.BG_LEAVES_MANGROVE_COLOR:
-		case e_value.BG_FOG_COLOR:
-		case e_value.BG_FOG_OBJECT_COLOR:
-		case e_value.BG_FOG_HEIGHT_COLOR:
-		case e_value.TEXT_OUTLINE_COLOR: return merge_color(val1, val2, clamp(p, 0, 1)) // Color mix
-		case e_value.CAM_BLADE_AMOUNT:
+		case e_value.CAM_FX_BLOOM_BLEND:
+		case e_value.CAM_FX_COLOR_BURN:
+		case e_value.CAM_FX_VIGNETTE_COLOR:
+		case e_value.CAM_FX_OUTLINE_COLOR:
+		case e_value.ENV_SKY_COLOR:
+		case e_value.ENV_SKY_CLOUDS_COLOR:
+		case e_value.ENV_SUNLIGHT_COLOR:
+		case e_value.ENV_AMBIENT_COLOR:
+		case e_value.ENV_NIGHT_SKY_COLOR:
+		case e_value.ENV_NIGHT_SKY_CLOUDS_COLOR:
+		case e_value.ENV_NIGHT_SKY_STARS_COLOR:
+		case e_value.ENV_NIGHT_COLOR:
+		case e_value.ENV_GRASS_COLOR:
+		case e_value.ENV_FOLIAGE_COLOR:
+		case e_value.ENV_DRY_FOLIAGE_COLOR:
+		case e_value.ENV_WATER_COLOR:
+		case e_value.ENV_LEAVES_OAK_COLOR:
+		case e_value.ENV_LEAVES_SPRUCE_COLOR:
+		case e_value.ENV_LEAVES_BIRCH_COLOR:
+		case e_value.ENV_LEAVES_JUNGLE_COLOR:
+		case e_value.ENV_LEAVES_ACACIA_COLOR:
+		case e_value.ENV_LEAVES_DARK_OAK_COLOR:
+		case e_value.ENV_LEAVES_MANGROVE_COLOR:
+		case e_value.ENV_FOG_COLOR:
+		case e_value.ENV_FOG_OBJECT_COLOR:
+		case e_value.TEXT_OUTLINE_COLOR: return merge_color(valuestart, valueend, clamp(p, 0, 1)) // Color mix
 		case e_value.CAM_WIDTH:
 		case e_value.CAM_HEIGHT:
-		case e_value.ITEM_SLOT: return floor(val1 + p * (val2 - val1)) // No decimals
+		case e_value.CAM_FX_BLADE_AMOUNT:
+		case e_value.ITEM_SLOT: return floor(valuestart + p * (valueend - valuestart)) // No decimals
 		case e_value.SPAWN:
+		case e_value.FOG_VOLUME_ENABLED:
+		case e_value.FOG_WIND_ENABLED:
+		case e_value.FOG_SCALE_MODE:
+		case e_value.FOG_NOISE_SEED:
+		case e_value.FOG_COLOR_RAMP_ENABLED:
+		case e_value.FOG_COLOR_RAMP:
+		case e_value.FOG_DENSITY_RAMP:
+		case e_value.FOG_COLOR_RAMP_INTERPOLATION:
+		case e_value.FOG_DENSITY_RAMP_INTERPOLATION:
+		case e_value.FOG_PHASE_MODEL:
+		case e_value.FOG_NOISE_COMPLEXITY:
+		case e_value.FOG_DENSITY_PATH:
 		case e_value.FREEZE:
 		case e_value.CLEAR:
 		case e_value.CUSTOM_SEED:
@@ -58,19 +76,20 @@ function tl_value_interpolate(vid, p, val1, val2, smooth = false)
 		case e_value.PATH_OBJ:
 		case e_value.IK_TARGET:
 		case e_value.IK_TARGET_ANGLE:
-		case e_value.ROT_TARGET:
+		case e_value.BEND_IK_TARGET:
 		case e_value.LOOK_AT_TARGET:
 		case e_value.POS_TARGET:
+		case e_value.ROT_TARGET:
 		case e_value.SCALE_TARGET:
-		case e_value.COPY_POS_CHILD:
-		case e_value.COPY_POS_BEND:
-		case e_value.COPY_ROT_BEND:
 		case e_value.COPY_POS_X:
 		case e_value.COPY_POS_Y:
 		case e_value.COPY_POS_Z:
+		case e_value.COPY_POS_CHILD:
+		case e_value.COPY_POS_BEND:
 		case e_value.COPY_ROT_X:
 		case e_value.COPY_ROT_Y:
 		case e_value.COPY_ROT_Z:
+		case e_value.COPY_ROT_BEND:
 		case e_value.COPY_SCALE_X:
 		case e_value.COPY_SCALE_Y:
 		case e_value.COPY_SCALE_Z:
@@ -81,48 +100,28 @@ function tl_value_interpolate(vid, p, val1, val2, smooth = false)
 		case e_value.MODIFIER_SHAKE_OFFSET_AUTOMATIC:
 		case e_value.MODIFIER_FRAMESKIP:
 		case e_value.ATTRACTOR:
-		case e_value.CAM_LIGHT_MANAGEMENT:
-		case e_value.CAM_TONEMAPPER:
-		case e_value.CAM_ROTATE:
-		case e_value.CAM_SHAKE:
-		case e_value.CAM_SHAKE_MODE:
-		case e_value.CAM_DOF:
-		case e_value.CAM_DOF_FRINGE:
-		case e_value.CAM_BLOOM:
-		case e_value.CAM_BLOOM_BLEND_MODE:
-		case e_value.CAM_LENS_DIRT:
-		case e_value.CAM_LENS_DIRT_BLOOM:
-		case e_value.CAM_LENS_DIRT_GLOW:
-		case e_value.CAM_COLOR_CORRECTION:
-		case e_value.CAM_COLOR_INVERT:
-		case e_value.CAM_GRAIN:
-		case e_value.CAM_VIGNETTE:
-		case e_value.CAM_CA:
-		case e_value.CAM_CA_DISTORT_CHANNELS:
-		case e_value.CAM_DISTORT:
-		case e_value.CAM_DISTORT_REPEAT:
 		case e_value.CAM_SIZE_USE_PROJECT:
 		case e_value.CAM_SIZE_KEEP_ASPECT_RATIO:
-		case e_value.CAM_OUTLINE:
-		case e_value.CAM_OUTLINE_NORMAL:
-		case e_value.CAM_OUTLINE_BLEND_MODE:
-		case e_value.CAM_HEAT_DISTORTION:
-		case e_value.CAM_VERTEX_SNAP:
-		case e_value.CAM_BLACK_LINES:
-		case e_value.CAM_VHS:
-		case e_value.BG_IMAGE_SHOW:
-		case e_value.BG_SKY_MOON_PHASE:
-		case e_value.BG_TWILIGHT:
-		case e_value.BG_SKY_CLOUDS_SHOW:
-		case e_value.BG_GROUND_SHOW:
-		case e_value.BG_GROUND_SLOT:
-		case e_value.BG_BIOME:
-		case e_value.BG_FOG_SHOW:
-		case e_value.BG_FOG_HEIGHT_SHOW:
-		case e_value.BG_FOG_CUSTOM_COLOR:
-		case e_value.BG_FOG_CUSTOM_OBJECT_COLOR:
-		case e_value.BG_FOG_HEIGHT_CUSTOM_COLOR:
-		case e_value.BG_WIND:
+		case e_value.CAM_ROTATE:
+		case e_value.CAM_FX_TONEMAPPER:
+		case e_value.CAM_FX_SHAKE_MODE:
+		case e_value.CAM_FX_DOF_FRINGE:
+		case e_value.CAM_FX_LENS_DIRT_BLOOM:
+		case e_value.CAM_FX_LENS_DIRT_GLOW:
+		case e_value.CAM_FX_CA_DISTORT_CHANNELS:
+		case e_value.CAM_FX_DISTORT_REPEAT:
+		case e_value.CAM_FX_OUTLINE_NORMAL:
+		case e_value.CAM_FX_OUTLINE_BLEND_MODE:
+		case e_value.ENV_IMAGE_SHOW:
+		case e_value.ENV_SKY_MOON_PHASE:
+		case e_value.ENV_TWILIGHT:
+		case e_value.ENV_SKY_CLOUDS_SHOW:
+		case e_value.ENV_GROUND_SHOW:
+		case e_value.ENV_GROUND_SLOT:
+		case e_value.ENV_BIOME:
+		case e_value.ENV_FOG_SHOW:
+		case e_value.ENV_GODRAY_SHOW:
+		case e_value.ENV_WIND:
 		case e_value.VISIBLE:
 		case e_value.SMEAR_ACTIVE:
 		case e_value.TEXTURE_OBJ:
@@ -137,8 +136,9 @@ function tl_value_interpolate(vid, p, val1, val2, smooth = false)
 		case e_value.TEXT_FONT:
 		case e_value.TEXT_HALIGN:
 		case e_value.TEXT_VALIGN:
-		case e_value.TEXT_AA:
+		case e_value.TEXT_CUSTOM_ALIGNMENT:
 		case e_value.TEXT_OUTLINE:
+		case e_value.TEXT_CUSTOM_OUTLINE:
 		case e_value.CUSTOM_ITEM_SLOT:
 		case e_value.TRANSITION:
 		case e_value.EASE_IN_X:
@@ -159,19 +159,20 @@ function tl_value_interpolate(vid, p, val1, val2, smooth = false)
 		case e_value.AXIS_TRANS_SCA_X:
 		case e_value.AXIS_TRANS_SCA_Y:
 		case e_value.AXIS_TRANS_SCA_Z:
-			return val1 // No interpolation
+			return valuestart // No interpolation
 	}
 	
 	if (smooth)
 	{
-		if (keyframe_current_values[e_value.TRANSITION] = "spline")
+		var kc = keyframe_current.value, kn = keyframe_next.value;
+		if (kc[e_value.TRANSITION] = "spline")
 		{
-			return spline_curve(keyframe_smooth_before.value[vid], val1, val2, keyframe_smooth_after.value[vid], keyframe_progress,
-				keyframe_current_values[e_value.SMOOTH_TENSION], keyframe_current_values[e_value.SMOOTH_BIAS], keyframe_next_values[e_value.SMOOTH_TENSION], keyframe_next_values[e_value.SMOOTH_BIAS])
+			return spline_curve(keyframe_smooth_before.value[valueid], valuestart, valueend, keyframe_smooth_after.value[valueid], keyframe_progress,
+				kc[e_value.SMOOTH_TENSION], kc[e_value.SMOOTH_BIAS], kn[e_value.SMOOTH_TENSION], kn[e_value.SMOOTH_BIAS])
 		}
-		return smooth_curve(keyframe_smooth_before.value[vid], val1, val2, keyframe_smooth_after.value[vid], keyframe_smooth_h0, keyframe_smooth_h1, keyframe_smooth_h2, keyframe_progress,
-			keyframe_current_values[e_value.SMOOTH_TENSION], keyframe_current_values[e_value.SMOOTH_BIAS], keyframe_next_values[e_value.SMOOTH_TENSION], keyframe_next_values[e_value.SMOOTH_BIAS])
+		return smooth_curve(keyframe_smooth_before.value[valueid], valuestart, valueend, keyframe_smooth_after.value[valueid], keyframe_smooth_h0, keyframe_smooth_h1, keyframe_smooth_h2, keyframe_progress,
+			kc[e_value.SMOOTH_TENSION], kc[e_value.SMOOTH_BIAS], kn[e_value.SMOOTH_TENSION], kn[e_value.SMOOTH_BIAS])
 	}
 
-	return val1 + p * (val2 - val1)
+	return valuestart + p * (valueend - valuestart)
 }

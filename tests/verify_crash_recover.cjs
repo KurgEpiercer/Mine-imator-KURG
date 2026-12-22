@@ -7,6 +7,7 @@ assert.ok(s.slice(s.indexOf('if (!string_contains(filename_ext(fn), "backup"))')
 assert.ok(r.includes('file_delete_lib(recover_file)') && e.includes('file_delete_lib(recover_file)'), 'close/new/open and normal exit clear the note');
 const i = st.indexOf('file_text_contents(recover_file)');
 assert.ok(i > 0 && i < st.indexOf('project_reset()', i) && st.indexOf('question(text_get("questionrecoverbackup"') > st.indexOf('project_reset()', i), 'note read before project_reset deletes it');
+assert.ok(st.includes('recovered = project_load(recoverfn)') && st.includes('if (recovered)\n\t\t\tstartup = null'), 'start screen must not cover the recovered project');
 assert.ok(read('macros').includes('#macro recover_file'));
 console.log('PASS crash recovery checks');
 const ftc = read('file_text_contents');

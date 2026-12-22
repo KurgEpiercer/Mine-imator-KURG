@@ -1,11 +1,16 @@
-/// action_res_remove()
-
 function action_res_remove()
 {
-	var hobj = null;
+	var hobj, projectpack, projectpackmaterial, projectpacknormal;
+	hobj = null
+	projectpack = false
+	projectpackmaterial = false
+	projectpacknormal = false
 	
 	if (history_undo)
 	{
+		projectpack = history_data.project_pack_default
+		projectpackmaterial = history_data.project_pack_material_default
+		projectpacknormal = history_data.project_pack_normal_default
 		with (history_data)
 			res_edit = history_restore_res(save_res)
 	}
@@ -15,8 +20,12 @@ function action_res_remove()
 		with (hobj)
 		{
 			save_res = history_save_res(res_edit)
+			project_pack_default = (app.project_pack = res_edit)
+			project_pack_material_default = (app.project_pack_material = res_edit)
+			project_pack_normal_default = (app.project_pack_normal = res_edit)
 			part_amount = 0
 			part_child_amount = 0
+			
 			history_save_tl_select()
 		}
 		
@@ -28,14 +37,16 @@ function action_res_remove()
 	{
 		if (scenery = res_edit)
 		{
-			if (!app.history_undo)
+			if (!history_undo)
 				scenery = null
-			temp_set_scenery(scenery, !app.history_undo, hobj)
+			
+			temp_set_scenery(scenery, !history_undo, hobj)
 		}
 		else if (model = res_edit)
 		{
-			if (!app.history_undo)
+			if (!history_undo)
 				model = null
+			
 			temp_update_model()
 			temp_update_model_timeline_tree(hobj)
 			temp_update_model_shape()
@@ -45,7 +56,7 @@ function action_res_remove()
 			temp_update()
 		
 		// Update pattern
-		if (type = e_temp_type.SPECIAL_BLOCK && pattern_type != "")
+		if ((type = e_temp_type.EQUIPMENT || type = e_temp_type.SPECIAL_BLOCK) && pattern_type != "")
 			array_add(pattern_update, id)
 		
 		temp_update_armor(id)
@@ -58,8 +69,20 @@ function action_res_remove()
 			history_restore_parts()
 	}
 	else
+	{
+		projectpack = (app.project_pack = res_edit)
+		if (projectpack)
+			app.project_pack = mc_res
+		projectpackmaterial = (app.project_pack_material = res_edit)
+		if (projectpackmaterial)
+			app.project_pack_material = mc_res
+		projectpacknormal = (app.project_pack_normal = res_edit)
+		if (projectpacknormal)
+			app.project_pack_normal = mc_res
+
 		with (res_edit)
 			instance_destroy()
+	}
 	
 	project_ik_part_array = null
 	
@@ -68,6 +91,30 @@ function action_res_remove()
 	tl_update_matrix()
 	
 	app_update_tl_edit()
+
+	if (projectpack)
+	{
+		if (history_undo)
+			action_project_pack(res_edit, false)
+		else
+			action_project_pack(mc_res, false)
+	}
+	if (projectpackmaterial)
+	{
+		if (history_undo)
+			action_project_pack_material(res_edit, false)
+		else
+			action_project_pack_material(mc_res, false)
+	}
+	if (projectpacknormal)
+	{
+		if (history_undo)
+			action_project_pack_normal(res_edit, false)
+		else
+			action_project_pack_normal(mc_res, false)
+	}
+
+	project_update_counts()
 	
 	bench_settings.preview.update = true
 	lib_preview.update = true

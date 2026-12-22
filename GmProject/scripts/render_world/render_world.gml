@@ -1,82 +1,81 @@
-/// render_world(mode)
-/// @arg mode
-
 function render_world(mode)
 {
 	// Choose shader
 	render_mode = mode
-	render_shader_obj = shader_map[?render_mode_shader_map[?render_mode]]
+
+	render_depth_pass = (
+		mode = e_render_mode.DEPTH ||
+		mode = e_render_mode.HIGH_LIGHT_SUN_DEPTH ||
+		mode = e_render_mode.HIGH_LIGHT_SPOT_DEPTH ||
+		mode = e_render_mode.HIGH_LIGHT_POINT_DEPTH
+	)
+	
+	// Scene tests need full color and fog setup for the premultiplied lighting mask
+	render_fast_pass = (
+		render_depth_pass ||
+		mode = e_render_mode.CLICK ||
+		mode = e_render_mode.SELECT ||
+		mode = e_render_mode.PLACE_SELECT ||
+		mode = e_render_mode.PLACE_PARENT
+	)
+
+	// Select shader object
+	if (mode = e_render_mode.COLOR && render_color_combined)
+		render_shader_obj = shader_map[?shader_high_gbuffers_color]
+	else if (mode = e_render_mode.G_BUFFERS && render_sun_combined)
+		render_shader_obj = shader_map[?shader_high_gbuffers_sun]
+	else if (mode = e_render_mode.AUXILIARY && !render_auxiliary_material)
+		render_shader_obj = shader_map[?shader_high_auxiliary_standard]
+	else
+		render_shader_obj = shader_map[?render_mode_shader_map[?mode]]
+
 	with (render_shader_obj)
 		shader_use()
 	
+	if (mode = e_render_mode.AUXILIARY && !render_auxiliary_material)
+		render_set_uniform_int(e_uniform.GLOW_PASS, render_glow)
+	
 	shader_check_uniform = true
+	render_world_blocks_transparent = (render_depth_pass ? null : false)
 	
-	var i, renderlistsize, tl;
-	renderlistsize = ds_list_size(render_list)
-	
-	var shadowdepthmode = ( !app.project_render_legacy_rendering && (render_mode = e_render_mode.HIGH_LIGHT_SUN_DEPTH ||
-		 render_mode = e_render_mode.HIGH_LIGHT_SPOT_DEPTH ||
-		 render_mode = e_render_mode.HIGH_LIGHT_POINT_DEPTH ||
-		 render_mode = e_render_mode.HIGH_LIGHT_POINT ||
-		 render_mode = e_render_mode.HIGH_LIGHT_POINT_EX ||
-		 render_mode = e_render_mode.HIGH_LIGHT_POINT_SHADOWLESS ||
-		 render_mode = e_render_mode.HIGH_LIGHT_SPOT ||
-		 render_mode = e_render_mode.HIGH_LIGHT_SPOT_EX ||
-		 render_mode = e_render_mode.HIGH_LIGHT_SUN ||
-		 render_mode = e_render_mode.HIGH_LIGHT_SUN_EX))
-		 
 	render_world_tl_reset()
 	
-	// Render negative depth
-	if (!shadowdepthmode) {
-		for (i = 0; i < renderlistsize; i++)
-		{
-			tl = render_list[|i]
-		
-			if (tl.depth >= 0)
-				break
-		
-			with (tl)
-				render_world_tl()
-		}
-	} else {
-		for (i = 0; i < renderlistsize; i++)
-		{
-			tl = render_list[|i]
-		
-			if (tl.depth >= 0)
-				break
-		
-			with (tl)
-				render_world_tl_shadow()
-		}
-	}
+	// Record only scene color submissions for raycasting, including the transparent block list
+	if ((render_world_bounds_owner = app.view_main || render_world_bounds_owner = app.view_second) &&
+		(mode = e_render_mode.COLOR || mode = e_render_mode.COLOR_FOG || mode = e_render_mode.COLOR_FOG_LIGHTS))
+		world_raycast_begin(render_world_bounds_owner)
+
+	// Placed parent
+	if (mode = e_render_mode.VOLUMETRIC_FOG_ENTRY || mode = e_render_mode.VOLUMETRIC_FOG_EXIT)
+		render_world_list(app.project_timeline_list)
+	else if (mode = e_render_mode.PLACE_PARENT)
+		render_world_list(render_place_parent_list)
 	
-	// Neutral depth (0)
-	if (render_mode != e_render_mode.CLICK &&
-		render_mode != e_render_mode.SELECT &&
-		render_mode != e_render_mode.PLACE &&
-		render_mode != e_render_mode.HIGH_LIGHT_SUN_DEPTH &&
-		render_mode != e_render_mode.HIGH_LIGHT_SPOT_DEPTH &&
-		render_mode != e_render_mode.HIGH_LIGHT_POINT_DEPTH)
+	// Order-independent render
+	else if (render_fast_pass)
 	{
-		render_world_tl_reset()
-		render_world_ground()
-		render_world_sky_clouds()
-		render_world_tl_reset()
+		render_world_environment()
+		render_world_list(app.project_timeline_list)
+	}
+	else
+	{
+		// Negative depth objects
+		render_world_list(render_depth_list_current[e_depth_list.NEGATIVE])
+		
+		// Ground and clouds
+		render_world_environment()
+		
+		// Default opaque objects and neutral depth
+		render_world_list(render_list_default)
+		
+		// Positive depth objects
+		render_world_list(render_depth_list_current[e_depth_list.POSITIVE])
 	}
 	
-	// Positive depth
-	if (!shadowdepthmode) {
-		for (; i < renderlistsize; i++)
-			with (render_list[|i])
-				render_world_tl()
-	} else {
-		for (; i < renderlistsize; i++)
-			with (render_list[|i])
-				render_world_tl_shadow()
-	}
-	
+	world_raycast_end()
+
+	render_world_blocks_transparent = null
+
 	render_world_tl_reset()
 	
 	smear_render()
@@ -87,5 +86,7 @@ function render_world(mode)
 		gpu_set_tex_filter(false)
 	
 	shader_check_uniform = false
+	render_fast_pass = false
+	render_depth_pass = false
 	render_world_count++
 }

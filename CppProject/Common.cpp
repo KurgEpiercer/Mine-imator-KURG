@@ -1,50 +1,39 @@
-#include "Common.hpp"
+#include "Generated/Scripts.hpp"
 #if OS_WINDOWS
 #define NOMINMAX
 #include <windows.h>
 #endif
+#include "Diagnostics.hpp"
 
 namespace CppProject
 {
 	void Printer::Line(QString text)
 	{
-	#if OS_WINDOWS
-	#if RELEASE_MODE
-		QString logFile = QCoreApplication::applicationDirPath() + "/Data/log.txt";
-	#else
-		QString logFile = QDir::currentPath() + "/log.txt";
-	#endif
-	#else
-		QString logFile = QDir::homePath() + "/Mine-imator/log.txt";
-	#endif
-		QFile file(logFile);
-		AddPerms(file);
-		if (!file.open(QFile::Append))
-			return;
-
 		int ind = indent;
 		while (ind--)
 			text.insert(0, "   ");
 
-		static QLocale localFormat;
-		text.insert(0, QDateTime::currentDateTime().toString(localFormat.timeFormat(QLocale::LongFormat)) + " ");
+		Diagnostics::LogInfo(text);
+	}
 
-		QTextStream stream(&file);
-		stream << text << "\n";
+	void Printer::Debug(QString text)
+	{
+		int ind = indent;
+		while (ind--)
+			text.insert(0, "   ");
 
-	#if DEBUG_MODE
-		std::cout << text.toStdString() << std::endl;
-	#endif
+		Diagnostics::LogDebug(text);
+
 	}
 
 	void Printer::Warning(QString text)
 	{
-		Printer::Line("[WARNING] " + text);
+		Diagnostics::LogWarning(text);
 	}
 
 	void Printer::Fatal(QString text)
 	{
-		Printer::Line("[FATAL ERROR] " + text);
+		Diagnostics::LogError(text);
 	#if OS_WINDOWS
 		// KURG: log the call stack as offsets into the exe; map them with a linker /MAP of the same build.
 		void* frames[32];

@@ -1,11 +1,13 @@
 {
-  "resourceType": "GMScript",
-  "resourceVersion": "1.0",
-  "name": "action_tl_record_keyframes",
-  "isDnD": false,
-  "isCompatibility": false,
-  "parent": {
-    "name": "Timeline",
-    "path": "folders/Scripts/App/Actions/Timeline.yy",
+  "$GMScript":"v1",
+  "%Name":"action_tl_record_keyframes",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"action_tl_record_keyframes",
+  "parent":{
+    "name":"Header",
+    "path":"folders/Scripts/App/Actions/Timeline/Header.yy",
   },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
 }

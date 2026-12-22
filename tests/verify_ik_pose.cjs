@@ -11,7 +11,7 @@ function translate(s){return s.replace(/\r\n/g,'\n').replace(/\/\/[^\n]*/g,'').r
 function fixture(){
  const f=body(),c=f.c;
  Object.assign(c.e_value,{POS_Y:1,POS_Z:2,LOOK_AT_OFFSET_X:17,LOOK_AT_OFFSET_Y:18,LOOK_AT_OFFSET_Z:19});
- Object.assign(c,{timeline_marker:5,mouse_left:true,history:[],history_amount:0,render_samples:0,
+ Object.assign(c,{vec3_equals:(a,b)=>a.every((v,i)=>v===b[i]),timeline_marker:5,mouse_left:true,history:[],history_amount:0,render_samples:0,
   action_tl_frame_pos(){},action_tl_play_break(){c.timeline_playing=false;},
   tl_value_find_save_id:(vid,old,v)=>v,tl_update_length(){},app_update_tl_edit(){},
   history_save_tl_select(){},history_restore_tl_select(){},

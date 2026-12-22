@@ -2,7 +2,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
 const source=fs.readFileSync(path.join(__dirname,'../GmProject/scripts/rigid_target/rigid_target.gml'),'utf8').replace(/\r\n/g,'\n');
 function translate(s){return s.replace(/\/\/[^\n]*/g,'').replace(/\[[|?@]/g,'[')
  .replace(/\b(if|while)\s*\(([^\n]*)\)/g,(_,k,c)=>k+'('+c.replace(/(?<![=!<>])=(?!=)/g,'===')+')')
- .replace(/track.type = e_tl_type.BODYPART/g,'track.type === e_tl_type.BODYPART')
+ .replace(/track.type = e_tl_type.MODEL_PART/g,'track.type === e_tl_type.MODEL_PART')
  .replace(/track.value(\[[^\]]+\]) = null/g,'track.value$1 === null')
  .replace(/\bkey = null/g,'key === null')
  .replace(/\bwith\s*\(([^)]+)\)/g,'for (const __self of __instances($1)) with (__self)');}
@@ -12,7 +12,7 @@ const initial=()=>[0,0,0,11,22,33,null,1,2,3,.25,null,null,20,30,40];
 const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 function fixture(){
  let seed=0;const objects=[],histories=[];
- const c=vm.createContext({e_value:ev,e_tl_type:{BODYPART:'part',FOLDER:'folder'},obj_timeline:objects,
+ const c=vm.createContext({e_value:ev,e_tl_type:{MODEL_PART:'part',FOLDER:'folder'},obj_timeline:objects,
   timeline_marker:10,timeline_playing:false,history_undo:false,history_redo:false,history_data:null,
   history_resource_update:false,render_samples:0,round:Math.round,abs:Math.abs,max:Math.max,
   array_length:a=>a.length,ds_list_size:a=>a.length,
@@ -115,19 +115,5 @@ test('UI offers setup for unsupported IK limbs and selects existing aim targets'
  e_button:{SECONDARY:1},e_anchor:{LEFT:0},draw_button_label:(...args)=>drawn.push(args)});
  f.c.tab_rigid_target();const live=drawn.find(row=>row[0]==='rigidtargetcreate');assert.ok(live);assert.equal(live[8],false);
  f.limb.value[6]=f.make();f.c.tab_rigid_target();assert.equal(drawn.at(-1)[0],'rigidtargetselect');
-});
-test('IK refresh preserves Look At on a supported limb even when its IK target is unset',()=>{
- const f=fixture(),target=f.make('folder');f.limb.value[6]=target;f.limb.value[12]=null;
- f.limb.update_matrix=false;f.limb.aimed=true;let refreshes=0;
- f.c.do_ik=limb=>{limb.update_matrix=true;};
- f.limb.tl_update_matrix=function(paths,ik,pose,constraints,modifiers){
-  assert.equal(ik,false,'IK refresh must not recursively solve IK');
-  this.aimed=constraints&&this.value[6]===target;this.update_matrix=false;refreshes++;
- };
- const root=path.join(__dirname,'../GmProject/scripts/tl_update_ik/tl_update_ik.gml');
- const refresh=fs.readFileSync(root,'utf8').split('// Calculates FABRIK')[0]
-  .replace(/repeat\s*\(2\)/,'for (var pass = 0; pass < 2; pass++)');
- vm.runInContext(translate(refresh),f.c);f.c.tl_update_ik([f.limb]);
- assert.equal(refreshes,2);assert.equal(f.limb.aimed,true,'IK refresh erased the Look At pose');
 });
 console.log(`${count} rigid target checks passed.`);

@@ -32,14 +32,14 @@ test('stops safely at the temporary object used while dragging in the timeline',
 test('render, panel, gizmo, tool, save/load, copy, settings and text are wired', () => {
   assert.match(read('tl_update_matrix'), /if \(tl_bend_disabled\(id\)\)\n\t+\{\n\t+value_inherit\[e_value.BEND_ANGLE_X\] = 0/);
   assert.match(read('tab_frame_editor_bend'), /\|\| tl_bend_disabled\(tl_edit\)\)\n\t+return 0/);
-  assert.match(read('view_update_surface'), /setting_tool_bend && !tl_bend_disabled\(tl_edit\)/);
-  assert.match(read('view_toolbar_draw'), /if \(!setting_disable_bend\)\n\t\{\n\t\ttip_set_keybind\(e_keybind.TOOL_BEND\)/);
+  assert.match(read('view_update_gizmos'), /setting_tool_bend && !tl_bend_disabled\(tl_edit\)/);
+  assert.match(read('view_toolbar_draw'), /if \(!setting_disable_bend\)\n\t+\{\n\t+tip_set_keybind\(e_keybind.TOOL_BEND\)/);
   assert.ok(read('tl_event_create').includes('disable_bend = false'));
   assert.ok(read('tl_copy').includes('to.disable_bend = disable_bend'));
   assert.ok(read('project_save_timeline').includes('json_save_var_bool("kurg_disable_bend", disable_bend)'));
   assert.ok(read('project_load_timeline').includes('disable_bend = value_get_real(map[?"kurg_disable_bend"], false)'));
   assert.ok(read('settings_save').includes('json_save_var_bool("disable_bend", setting_disable_bend)'));
-  assert.ok(read('settings_load').includes('setting_disable_bend = value_get_real(viewportmap[?"disable_bend"], setting_disable_bend)'));
+  assert.ok(read('settings_load').includes('setting_disable_bend = value_get_real(kurgmap[?"disable_bend"], setting_disable_bend)'));
   assert.ok(read('settings_startup').includes('setting_disable_bend = false'));
   assert.ok(read('tab_timeline_editor_hierarchy').includes('draw_switch("timelineeditordisablebend"'));
   assert.ok(read('tab_settings_interface').includes('draw_switch("settingsdisablebend"'));

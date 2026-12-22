@@ -1,5 +1,4 @@
-/// shader_reset_uniforms()
-/// @desc Uniforms to help prevent uniform updating in render_world_tl()
+/// @desc Uniforms to help prevent uniform updating in render_world_tl().
 
 function shader_reset_uniforms()
 {
@@ -17,19 +16,15 @@ function shader_reset_uniforms()
 	shader_uniform_normal_strength = null
 	shader_uniform_wind = null
 	shader_uniform_wind_terrain = null
+	shader_uniform_wind_strength = null
+	shader_uniform_wind_directional_strength = null
 	shader_uniform_fog = null
 	shader_uniform_sss = null
 	shader_uniform_sss_red = null
 	shader_uniform_sss_green = null
 	shader_uniform_sss_blue = null
 	shader_uniform_sss_color = null
-	shader_uniform_wind_strength = null
 	shader_uniform_glow = null
 	shader_uniform_glow_texture = null
 	shader_uniform_glow_color = null
-	shader_uniform_color = null
-	shader_uniform_alpha = null
-	shader_uniform_ignore = null
-	shader_uniform_ignore_int = default_object_tag_int
-	shader_uniform_replace_color = null
 }

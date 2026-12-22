@@ -7,19 +7,15 @@ uniform float uFar;
 
 varying vec2 vTexCoord;
 
-float unpackDepth(vec4 enc)
-{
-    return dot(enc, vec4(
-        1.0,
-        1.0/255.0,
-        1.0/65025.0,
-        1.0/16581375.0
-    ));
-}
+#pragma shady: inline(common_util.DEPTH_BUFFER_LIB)
 
 float getDepth(vec2 coord)
 {
-	return uNear + unpackDepth(texture2D(uDepthBuffer, coord)) * (uFar - uNear);
+	float depth = readDepth(coord);
+	if (isDepthBackground(depth))
+		return uFar;
+
+	return uNear + depth * (uFar - uNear);
 }
 
 float getFrontBlur(float d)

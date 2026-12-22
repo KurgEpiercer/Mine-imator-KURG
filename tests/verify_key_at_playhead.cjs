@@ -6,7 +6,7 @@ let count = 0;
 const test = (name, fn) => {fn(); count++; console.log('PASS ' + name);};
 
 const src = read('tl_value_set_start');
-const body = src.split('// Register history')[0].split('function tl_value_set_start(script, combine)\n{')[1];
+const body = src.split('// Register history')[0].split('function tl_value_set_start(script, combine, refreshscene = true)\n{')[1];
 const jsBody = translate(body)
   .replace(/if \(ik_pose_edit_start\(script\)\)\n\t\treturn 0/, '')
   .replace(/with \(app\)\n\t\{[\s\S]*?\n\t\}\n/, '')
@@ -18,7 +18,7 @@ function scene(marker, tracks, viewport = true) {
   // tracks: [{selected, keys: [{position, selected}]}]
   const keyframes = [], timelines = [];
   for (const t of tracks) {
-    const tl = {selected: t.selected, keyframe_list: [], keyframe_select: null, keyframe_select_amount: t.keys.filter(k => k.selected).length, created_at: []};
+    const tl = {animated: true, selected: t.selected, keyframe_list: [], keyframe_select: null, keyframe_select_amount: t.keys.filter(k => k.selected).length, created_at: []};
     for (const k of t.keys) { const kf = {position: k.position, selected: !!k.selected, edit: false, created: false, timeline: tl};
       tl.keyframe_list.push(kf); keyframes.push(kf); if (kf.selected) tl.keyframe_select = kf; }
     timelines.push(tl);

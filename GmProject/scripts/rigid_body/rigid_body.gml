@@ -13,7 +13,7 @@ function rigid_body_descendant(track, ancestor)
 
 function rigid_body_root(limb)
 {
-	if (!instance_exists(limb) || limb.type != e_tl_type.BODYPART || limb.model_part = null)
+	if (!instance_exists(limb) || limb.type != e_tl_type.MODEL_PART || limb.model_part = null)
 		return null
 	var root = limb.part_of;
 	var target = limb.value[e_value.LOOK_AT_TARGET];
@@ -41,7 +41,7 @@ function rigid_body_follower(limb, roots)
 {
 	if (app.ik_pose_editing && limb.part_of = app.ik_pose_limb.part_of)
 		return null
-	if (limb.type != e_tl_type.BODYPART || limb.rigid_body_mode != 0 || !array_contains(roots, limb.part_of) || !rigid_chain_supported(limb, limb.part_of))
+	if (limb.type != e_tl_type.MODEL_PART || limb.rigid_body_mode != 0 || !array_contains(roots, limb.part_of) || !rigid_chain_supported(limb, limb.part_of))
 		return null
 	var target = limb.value[e_value.LOOK_AT_TARGET];
 	if (!instance_exists(target) || target.type != e_tl_type.FOLDER)
@@ -176,7 +176,7 @@ function rigid_body_update()
 		target.update_matrix = true
 	}
 	with (app)
-		tl_update_matrix(false, true, false, false, false)
+		tl_update_matrix(false, true, false)
 	for (var i = 0; i < array_length(overridden); i++)
 	{
 		overridden[i].rigid_body_rotation = []
@@ -194,13 +194,13 @@ function rigid_body_owner(track)
 {
 	if (track.ik_pose_owner != "")
 		return save_id_find(track.ik_pose_owner)
-	if (track.type = e_tl_type.BODYPART)
+	if (track.type = e_tl_type.MODEL_PART)
 		return track
 	var found = null;
 	for (var i = 0; i < ds_list_size(app.project_timeline_list); i++)
 	{
 		var limb = app.project_timeline_list[|i];
-		if (limb.type = e_tl_type.BODYPART && limb.value[e_value.LOOK_AT_TARGET] = track)
+		if (limb.type = e_tl_type.MODEL_PART && limb.value[e_value.LOOK_AT_TARGET] = track)
 		{
 			if (found != null)
 				return null
@@ -252,7 +252,7 @@ function tab_rigid_body()
 	tab_control(32)
 	var names = [ik_pose_handle(limb) != null ? "ikposelimb" : "rigidbodyfollow", "rigidbodypull", "rigidbodypin"];
 	for (var mode = 0; mode < 3; mode++)
-		if (draw_button_label(names[mode], dx + mode * (dw + 6) / 3, dy, (dw - 12) / 3, null, limb.rigid_body_mode = mode ? e_button.PRIMARY : e_button.SECONDARY, null, e_anchor.LEFT, timeline_playing || window_busy != ""))
+		if (draw_button_label(names[mode], dx + mode * (dw + 6) / 3, dy, (dw - 12) / 3, null, limb.rigid_body_mode = mode ? e_button.FILLED : e_button.NORMAL, null, e_anchor.LEFT, timeline_playing || window_busy != ""))
 			action_rigid_body_mode(mode)
 	tab_next()
 }

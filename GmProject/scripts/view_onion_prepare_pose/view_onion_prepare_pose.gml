@@ -6,7 +6,7 @@ function view_onion_prepare_pose(pose)
 		var tl = entry[0];
 		var map = null;
 		var owned = [];
-		if (instance_exists(tl) && tl.type = e_tl_type.BODYPART && tl.model_part != null)
+		if (instance_exists(tl) && tl.type = e_tl_type.MODEL_PART && tl.model_part != null)
 		{
 			map = ds_map_create()
 			model_part_fill_shape_vbuffer_map(tl.model_part, map, tl.model_shape_alpha_map, array_copy_1d(entry[2]))

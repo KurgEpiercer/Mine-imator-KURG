@@ -3,7 +3,7 @@ const assert = require('assert/strict');
 const {read} = require('./verify_smooth.cjs');
 const d = read('view_key_path_draw'), s = read('view_key_path_drag_start'), a = read('action_tl_path_key');
 assert.ok(d.includes('tl_graph_sample(tl, e_value.POS_X, f0, step, count)'), 'path uses the same evaluator as the graph (loops, smooth, bezier)');
-assert.ok(d.includes('tl.type == e_tl_type.BODYPART') && d.includes('tl == cam') && d.includes('window_state == "export_movie"'), 'skipped for body parts, the viewing camera and renders');
+assert.ok(d.includes('tl.type == e_tl_type.MODEL_PART') && d.includes('tl == cam') && d.includes('window_state == "export_movie"'), 'skipped for body parts, the viewing camera and renders');
 assert.ok(d.includes('view.control_mouseon_last == null'), 'gizmo handles win over path dots');
 assert.ok(d.includes('if (dragging && key_path_view != view)'), 'only the view that started the drag updates it');
 assert.ok(d.includes('> 4)') && d.includes('action_tl_keyframe_create(tl, key_path_frame)'), 'line adds a key only once dragged');

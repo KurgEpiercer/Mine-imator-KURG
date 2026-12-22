@@ -1,9 +1,6 @@
-/// view_control_move(view)
-/// @arg view
-
 function view_control_move(view)
 {
-	var len, arrowstart, arrowend, mat;
+	var len, arrowstart, arrowend, mat, moving;
 	
 	// Arrow length
 	len = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * view_control_ratio
@@ -12,27 +9,21 @@ function view_control_move(view)
 	arrowend = len
 	
 	// Create matrix
-	with (tl_edit)
+	moving = (window_busy = "render/control" && view_control_edit_view = view && view_control_edit >= e_view_control.POS_X && view_control_edit <= e_view_control.POS_PAN)
+	mat = view_control_get_matrix()
+	
+	// Keep the movement axes fixed while IK changes the object's rotation
+	if (moving && view_control_matrix != null)
 	{
 		// Start from the parent matrix (body part transforms included), restore the position and remove all scaling
 		if (tl_edit.value[e_value.POS_TARGET] != null && tl_edit.value[e_value.COPY_POS_CHILD])
-			mat = array_copy_1d(tl_edit.value[e_value.POS_TARGET].matrix) // Copy Rotation Matrix
+			mat = matrix_copy(tl_edit.value[e_value.POS_TARGET].matrix) // Copy Rotation Matrix
 		else
-			mat = array_copy_1d(matrix_parent) // Object Rotation
-		
-		mat[MAT_X] = matrix[MAT_X]
-		mat[MAT_Y] = matrix[MAT_Y]
-		mat[MAT_Z] = matrix[MAT_Z]
-		matrix_remove_scale(mat)
-	}
-	
-	var transform_space = view_transform_space(tl_edit, false);
-	if (transform_space != 2)
-	{
-		mat = (transform_space = 0 ? array_copy_1d(MAT_IDENTITY) : view_transform_basis(tl_edit.matrix))
-		mat[MAT_X] = tl_edit.world_pos[X]
-		mat[MAT_Y] = tl_edit.world_pos[Y]
-		mat[MAT_Z] = tl_edit.world_pos[Z]
+			mat = matrix_copy(view_control_matrix) // Object Rotation
+			
+		mat[MAT_X] = tl_edit.matrix[MAT_X]
+		mat[MAT_Y] = tl_edit.matrix[MAT_Y]
+		mat[MAT_Z] = tl_edit.matrix[MAT_Z]
 	}
 	
 	// Draw axis arrows
@@ -50,8 +41,11 @@ function view_control_move(view)
 	view_control_move_plane(view, e_view_control.POS_XZ, point3D(1, 0, 1), (setting_z_is_up ? c_control_green : c_control_blue), mat, vec3(0, 1, 0), point3D(ps, 0, ps), point3D(pe, 0, ps), point3D(pe, 0, pe), point3D(ps, 0, pe)) // XZ
 	view_control_move_plane(view, e_view_control.POS_YZ, point3D(0, 1, 1), c_control_red, mat, vec3(1, 0, 0), point3D(0, ps, ps), point3D(0, pe, ps), point3D(0, pe, pe), point3D(0, ps, pe)) // YZ
 	
+	if (!moving && window_busy = "render/control" && view_control_edit_view = view && view_control_edit >= e_view_control.POS_X && view_control_edit <= e_view_control.POS_PAN)
+		view_control_matrix = matrix_copy(mat)
+	
 	// Dragging plane
-	if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.POS_XY && view_control_edit <= e_view_control.POS_PAN)
+	if (window_busy = "render/control" && view_control_edit_view = view && view_control_edit >= e_view_control.POS_XY && view_control_edit <= e_view_control.POS_PAN)
 	{
 		mouse_cursor = cr_handpoint
 		
@@ -59,25 +53,20 @@ function view_control_move(view)
 		if (!mouse_still)
 		{
 			var move, pos, snapval;
-			move = point3D_plane_intersect(view_control_plane_origin, view_control_plane_normal, cam_from, view_control_ray_dir)
+			move = ray_plane_intersect(cam_from, view_control_ray_dir, view_control_plane_origin, view_control_plane_normal)
 			move = point3D_sub(move, view_control_plane_origin)
-			move = vec3_mul_matrix(move, matrix_inverse(mat))
-			if (transform_space != 2)
+			move = vec3_mul_matrix(move, matrix_inverse_ext(mat))
+			
+			if (transform_space != e_transform_space.GIMBAL)
 			{
-				for (var axis = 0; axis < 3; axis++)
-				{
-					if ((axis = Z && view_control_edit = e_view_control.POS_XY) || (axis = Y && view_control_edit = e_view_control.POS_XZ) || (axis = X && view_control_edit = e_view_control.POS_YZ))
-						move[axis] = 0
-					if (dragger_snap)
-						move[axis] = snap(move[axis], setting_snap_size_position)
-				}
-				view_transform_move(vec3_mul_matrix(move, mat))
+				var axes = vec3(view_control_edit != e_view_control.POS_YZ, view_control_edit != e_view_control.POS_XZ, view_control_edit != e_view_control.POS_XY);
+				view_control_move_apply(move, mat, axes)
 			}
 			else
 			{
-				pos = point3D(0, 0, 0)
+				pos = point3D(0)
 				snapval = (dragger_snap ? setting_snap_size_position : snap_min)
-				
+
 				for (var i = X; i <= Z; i++)
 				{
 					if (i = Z && view_control_edit = e_view_control.POS_XY)
@@ -86,27 +75,27 @@ function view_control_move(view)
 						continue
 					else if (i = X && view_control_edit = e_view_control.POS_YZ)
 						continue
-					
+
 					// Snap distance? (Local snap)
 					if (!setting_snap_absolute && dragger_snap)
 						move[i] = snap(move[i], snapval)
-					
-					move[i] /= tl_edit.value_inherit[e_value.SCA_X + axis_edit] / ((render_quality = e_view_mode.RENDER && render_view_scaling) ? setting_view_scaling_value : 1)
-					
+
+					move[i] /= tl_edit.value_inherit[e_value.SCA_X + axis_edit]
+
 					// Add object value
-					pos[i] = view_control_value[i] + move[i] 
-					
+					pos[i] = view_control_value[i] + move[i]
+
 					// Clamp value
 					pos[i] = tl_value_clamp(e_value.POS_X + i, pos[i])
-					
+
 					// Snap final value? (Absolute snap)
 					if (setting_snap_absolute || !dragger_snap)
 						pos[i] = snap(pos[i], snapval)
-					
+
 					// Get difference
 					pos[i] -= tl_edit.value[e_value.POS_X + i]
 				}
-				
+
 				// Update
 				tl_value_set_start(action_tl_frame_pos_xyz, true)
 				tl_value_set(e_value.POS_X, pos[X], true)
@@ -124,12 +113,12 @@ function view_control_move(view)
 			view_control_plane = false
 		}
 	}
-	else if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.POS_X && view_control_edit <= e_view_control.POS_Z) // Dragging axis arrow
+	else if (window_busy = "render/control" && view_control_edit_view = view && view_control_edit >= e_view_control.POS_X && view_control_edit <= e_view_control.POS_Z) // Dragging axis arrow
 	{
 		mouse_cursor = cr_handpoint
 		
 		// Move
-		var veclen = vec2_length(view_control_vec)
+		var veclen = vec2_length(view_control_vec);
 		if (veclen > 0 && !mouse_still)
 		{
 			var vecmouse, vecdot, move, snapval, newval;
@@ -139,7 +128,7 @@ function view_control_move(view)
 			// Find move factor
 			vecmouse = vec2(mouse_dx, mouse_dy)
 			vecdot = vec2_dot(vec2_normalize(view_control_vec), vec2_normalize(vecmouse))
-			view_control_move_distance += (vec2_length(vecmouse) / veclen) * len * vecdot * dragger_multiplier * negate(view_control_flip) * ((render_quality = e_view_mode.RENDER && render_view_scaling) ? setting_view_scaling_value : 1)
+			view_control_move_distance += (vec2_length(vecmouse) / veclen) * len * vecdot * dragger_multiplier * negate(view_control_flip)
 			
 			snapval = (dragger_snap ? setting_snap_size_position : snap_min)
 			
@@ -148,28 +137,26 @@ function view_control_move(view)
 			else
 				move[axis_edit] = view_control_move_distance
 			
-			if (transform_space != 2)
+			if (transform_space != e_transform_space.GIMBAL)
 			{
-				if (dragger_snap)
-					move[axis_edit] = snap(view_control_move_distance, snapval)
-				view_transform_move(vec3_mul_matrix(move, mat))
+				var axes = vec3(axis_edit = X, axis_edit = Y, axis_edit = Z);
+				view_control_move_apply(move, mat, axes)
 			}
 			else
 			{
 				for (var i = X; i <= Z; i++)
 				{
 					move[i] /= tl_edit.value_inherit[e_value.SCA_X + axis_edit]
-					
+
 					newval[i] = view_control_value[i] + move[i]
-					
 					newval[i] = tl_value_clamp(e_value.POS_X + i, newval[i])
-					
+
 					if ((setting_snap_absolute && move[i] != 0) || !dragger_snap)
 						newval[i] = snap(newval[i], snapval)
-					
+
 					newval[i] -= tl_edit.value[e_value.POS_X + i]
 				}
-				
+
 				// Update
 				tl_value_set_start(action_tl_frame_pos_xyz, true)
 				tl_value_set(e_value.POS_X, newval[X], true)
@@ -189,50 +176,7 @@ function view_control_move(view)
 			view_control_move_distance = 0
 		}
 	}
-}
-
-// Returns true if position is closer to camera than selected object
-function control_test_point(pos, tlpos, bias)
-{
-	var camdir = point3D_add(cam_from, vec3_mul(vec3_normalize(point3D_sub(cam_from, tlpos)), project_render_distance));
-	var worlddis = clamp(vec3_dot(vec3_sub(tlpos, cam_from), vec3_sub(camdir, cam_from)) / vec3_length(vec3_sub(camdir, cam_from)), -no_limit, no_limit);
-	var pointdis = clamp(vec3_dot(vec3_sub(pos,   cam_from), vec3_sub(camdir, cam_from)) / vec3_length(vec3_sub(camdir, cam_from)), -no_limit, no_limit);
 	
-	return (pointdis + bias < worlddis)
-}
-
-function control_pos(s, e, axis, mat, retstart)
-{
-	var startpos = vec3(0); startpos[axis] = s;
-	var endpos = vec3(0); endpos[axis] = e;
-	
-	if (view_control_edit = null)
-	{
-		var endpos3d = vec3(0);
-		endpos3d[axis] = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * view_control_ratio
-		endpos3d = point3D_mul_matrix(endpos3d, mat)
-		
-		if (control_test_point(endpos3d, tl_edit.world_pos, 0) && setting_gizmos_face_camera)
-		{
-			startpos = vec3_mul(startpos, -1)
-			endpos = vec3_mul(endpos, -1)
-		
-			view_control_move_flip_axis[axis] = true
-		}
-		else
-			view_control_move_flip_axis[axis] = false
-	}
-	else
-	{
-		if (view_control_move_flip_axis[axis])
-		{
-			startpos = vec3_mul(startpos, -1)
-			endpos = vec3_mul(endpos, -1)
-		}
-	}
-	
-	if (retstart)
-		return point3D_mul_matrix(startpos, mat)
-	else
-		return point3D_mul_matrix(endpos, mat)
+	if (moving && !mouse_left)
+		view_control_matrix = null
 }

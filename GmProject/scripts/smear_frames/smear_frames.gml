@@ -45,22 +45,22 @@ function smear_custom(config)
 
 function smear_available(track)
 {
-	return instance_exists(track) && track.type = e_tl_type.BODYPART && track.model_part != null && track.animation_layer_target = "" && track.ik_pose_owner = ""
+	return instance_exists(track) && track.type = e_tl_type.MODEL_PART && track.model_part != null && track.animation_layer_target = "" && track.ik_pose_owner = ""
 }
 
 function action_smear_set(index, val, add = false)
 {
 	var track;
-	if (app.history_undo || app.history_redo)
+	if (history_undo || history_redo)
 	{
 		track = save_id_find(history_data.smear_track_id)
 		if (!instance_exists(track))
 			return 0
-		track.smear_config = array_copy_1d(app.history_undo ? history_data.smear_old : history_data.smear_new)
+		track.smear_config = array_copy_1d(history_undo ? history_data.smear_old : history_data.smear_new)
 	}
 	else
 	{
-		track = app.tl_edit
+		track = tl_edit
 		if (!smear_available(track) || app.timeline_playing || index < 0 || index > 8)
 			return 0
 		var config = array_copy_1d(track.smear_config);
@@ -108,9 +108,9 @@ function smear_style_names()
 
 function tab_smear_frames()
 {
-	if (!smear_available(app.tl_edit))
+	if (!smear_available(tl_edit))
 		return 0
-	var config = app.tl_edit.smear_config;
+	var config = tl_edit.smear_config;
 	tab_control_switch()
 	draw_button_collapse("smearframes", collapse_map[?"smearframes"], action_smear_enabled, config[0], "smearframeslabel")
 	tab_next()
@@ -118,7 +118,7 @@ function tab_smear_frames()
 		return 0
 	tab_collapse_start()
 	tab_control_switch()
-	draw_switch("smearkeyactive", dx, dy, app.tl_edit.value[e_value.SMEAR_ACTIVE], action_smear_key)
+	draw_switch("smearkeyactive", dx, dy, tl_edit.value[e_value.SMEAR_ACTIVE], action_smear_key)
 	tab_next()
 	tab_control_menu()
 	var styles = smear_style_names();
@@ -319,18 +319,19 @@ function smear_render()
 	if (array_length(app.smear_buffers) = 0 || !surface_exists(app.smear_white_surface))
 		return 0
 	// Smears are scene geometry, excluded from picking, outlines and shadow casting.
-	if (render_mode != e_render_mode.COLOR && render_mode != e_render_mode.COLOR_FOG && render_mode != e_render_mode.COLOR_FOG_LIGHTS && render_mode != e_render_mode.MATERIAL && render_mode != e_render_mode.HIGH_DEPTH_NORMAL && render_mode != e_render_mode.SCENE_TEST && render_mode != e_render_mode.ALPHA_FIX && render_mode != e_render_mode.WOLVIZA && render_mode != e_render_mode.WOLVIZA_GM)
+	if (render_mode != e_render_mode.COLOR && render_mode != e_render_mode.COLOR_FOG && render_mode != e_render_mode.COLOR_FOG_LIGHTS && render_mode != e_render_mode.G_BUFFERS && render_mode != e_render_mode.SCENE_TEST && render_mode != e_render_mode.ALPHA_FIX)
 		return 0
 	render_world_tl_reset()
 	render_set_culling(false)
 	// texture_set_stage(0) is a native no-op; bind an actual opaque white texture.
 	shader_texture_surface = true
-	render_set_texture(app.smear_white_surface)
+	render_set_texture(null, app.smear_white_surface)
 	shader_texture_surface = false
-	render_set_texture(spr_default_material, "Material")
-	render_set_texture(spr_default_normal, "Normal")
-	render_set_uniform("uEmissive", 1)
-	render_set_uniform_int("uAlphaHash", render_alpha_hash)
+	render_set_material_textures_none()
+	if (render_mode = e_render_mode.SCENE_TEST)
+		render_set_uniform_color(e_uniform.REPLACE_COLOR, c_white, 1)
+	render_set_uniform(e_uniform.EMISSIVE, 1)
+	render_set_uniform_int(e_uniform.ALPHA_HASH, render_alpha_hash)
 	for (var i = 0; i < array_length(app.smear_buffers); i++)
 	{
 		var track = app.smear_buffers[i][0];

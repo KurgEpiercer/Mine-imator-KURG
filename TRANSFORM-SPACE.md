@@ -1,5 +1,7 @@
 # Global and Local transform controls
 
+> Since v1.8, Mine-imator 2.1 has its own transform space menu above the viewport. It replaces the controls described here.
+
 Select a part/object and open **Transform > Gizmo space (move / rotate)**.
 
 - **Global** aligns move arrows and rotation rings to the world axes.

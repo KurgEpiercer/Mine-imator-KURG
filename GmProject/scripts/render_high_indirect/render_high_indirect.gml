@@ -1,28 +1,29 @@
-/// render_high_indirect()
-/// @desc Ray traces shadow surf for light bounces, returns indirect lighting buffer
+/// @desc Ray traces shadow surface for light bounces, returns indirect lighting buffer.
 
 function render_high_indirect()
 {
+	var ww, hh, previoussurf, indirectsurf;
+	ww = ceil(render_width * app.project_render_indirect_resolution)
+	hh = ceil(render_height * app.project_render_indirect_resolution)
+	
 	// Raytrace
-	render_surface_hdr[0] = surface_require(render_surface_hdr[0], render_width, render_height, true, true)
-	surface_set_target(render_surface_hdr[0])
+	var format = (is_cpp() ? surface_rgba32float : surface_rgba16float); // surface_rgba32float support not guaranteed in GM
+	render_surface_indirect_raydata = surface_require(render_surface_indirect_raydata, ww, hh, false, format)
+	surface_set_target(render_surface_indirect_raydata)
 	{
 		gpu_set_texrepeat(false)
 		draw_clear_alpha(c_black, 1)
 		
-		if (project_render_engine) {
-			render_shader_obj = shader_map[?shader_high_raytrace_EX]
-		} else {
-			render_shader_obj = shader_map[?shader_high_raytrace]
-		}
-		
+		render_shader_obj = shader_map[?shader_high_indirect_hit]
 		with (render_shader_obj)
 		{
 			shader_set(shader)
-			shader_high_raytrace_set(e_raytrace.INDIRECT)
+			shader_high_indirect_hit_set()
 		}
 		
-		draw_blank(0, 0, render_width, render_height)
+		gpu_set_blendmode_ext(bm_one, bm_zero)
+		draw_blank(0, 0, ww, hh)
+		gpu_set_blendmode(bm_normal)
 		
 		with (render_shader_obj)
 			shader_clear()
@@ -30,54 +31,72 @@ function render_high_indirect()
 	}
 	surface_reset_target()
 	
-	// Resolve
-	render_surface_hdr[1] = surface_require(render_surface_hdr[1], render_width, render_height, true, true)
-	surface_set_target(render_surface_hdr[1])
+	for (var bounce = 0; bounce < app.project_render_indirect_bounces; bounce++)
 	{
-		draw_clear_alpha(c_black, 0)
-			
-		if (project_render_engine) {
-			render_shader_obj = shader_map[?shader_high_raytrace_resolve_EX]
-		} else {
-			render_shader_obj = shader_map[?shader_high_raytrace_resolve]
-		}
+		// first bounce uses direct shadows, future bounces use the accumulated bounced indirect pass
+		previoussurf = (bounce = 0 ? render_surface_shadows : render_surface_hdr[1])
 		
-		with (render_shader_obj)
+		// Pre-calculate the light leaving each surface once instead of rebuilding it for every resolve sample
+		render_surface_hdr[0] = surface_require(render_surface_hdr[0], render_width, render_height, true, surface_rgba16float)
+		surface_set_target(render_surface_hdr[0])
 		{
-			shader_set(shader)
-			shader_high_raytrace_resolve_set(true)
+			draw_clear_alpha(c_black, 0)
+			
+			render_shader_obj = shader_map[?shader_high_indirect_source]
+			with (render_shader_obj)
+			{
+				shader_set(shader)
+				shader_high_indirect_source_set(previoussurf, bounce > 0)
+			}
+			
+			draw_surface_exists(render_surface_mask, 0, 0)
+			
+			with (render_shader_obj)
+				shader_clear()
 		}
+		surface_reset_target()
 		
-		draw_surface_exists(render_surface_hdr[0], 0, 0)
-		
-		with (render_shader_obj)
-			shader_clear()
+		// Resolve
+		render_surface_hdr[1] = surface_require(render_surface_hdr[1], render_width, render_height, false, surface_rgba16float)
+		surface_set_target(render_surface_hdr[1])
+		{
+			draw_clear_alpha(c_black, 0)
+			
+			render_shader_obj = shader_map[?shader_high_indirect_resolve]
+			with (render_shader_obj)
+			{
+				shader_set(shader)
+				shader_high_indirect_resolve_set()
+			}
+			
+			gpu_set_texfilter(false)
+			gpu_set_blendmode_ext(bm_one, bm_zero)
+			draw_surface_ext(render_surface_indirect_raydata, 0, 0, render_width / ww, render_height / hh, 0, c_white, 1)
+			gpu_set_blendmode(bm_normal)
+			
+			with (render_shader_obj)
+				shader_clear()
+		}
+		surface_reset_target()
 	}
-	surface_reset_target()
 	
-	// Blur result
-	if (project_render_indirect_blur_radius > 0)
+	// Blur
+	if (app.project_render_indirect_blur_radius > 0)
 	{
 		surface_set_target(render_surface_hdr[0])
 		{
 			draw_clear_alpha(c_black, 0)
 			
-			if (app.project_render_engine) {
-				render_shader_obj = shader_map[?shader_high_indirect_blur_EX]
-			} else {
-				render_shader_obj = shader_map[?shader_high_indirect_blur]
-			}
-			
+			render_shader_obj = shader_map[?shader_high_indirect_blur]
 			with (render_shader_obj)
 			{
 				shader_set(shader)
-				if (app.project_render_engine)
-					shader_high_indirect_blur_EX_set()
-				else
-					shader_high_indirect_blur_set()
+				shader_high_indirect_blur_set()
 			}
 			
+			gpu_set_blendmode_ext(bm_one, bm_zero)
 			draw_surface_exists(render_surface_hdr[1], 0, 0)
+			gpu_set_blendmode(bm_normal)
 			
 			with (render_shader_obj)
 				shader_clear()
@@ -85,42 +104,18 @@ function render_high_indirect()
 		surface_reset_target()
 	}
 	
-	// Apply Bilateral Denoiser (optional final pass)
-	if (app.project_render_indirect_denoiser)
-	{
-		// Denoise from whatever is currently in indirectsurf to the other buffer
-		surface_set_target(render_surface_hdr[1])
-		{
-			draw_clear_alpha(c_black, 0)
-
-			render_shader_obj = shader_map[?shader_bilateral_blur]
-
-			with (render_shader_obj)
-			{
-				shader_set(shader)
-				shader_bilateral_blur_set(render_surface_hdr[0])
-			}
-
-			draw_surface(render_surface_hdr[0], 0, 0) // Source: render_surface_hdr[0]
-
-			with (render_shader_obj)
-				shader_clear()
-		}
-		surface_reset_target()
-	}
+	indirectsurf = (app.project_render_indirect_blur_radius > 0 ? render_surface_hdr[0] : render_surface_hdr[1])
 	
 	// Add
 	surface_set_target(render_surface_shadows)
 	{
 		gpu_set_blendmode(bm_add)
-		draw_surface_exists(app.project_render_indirect_denoiser ? render_surface_hdr[1] : render_surface_hdr[0], 0, 0)
+		draw_surface_exists(indirectsurf, 0, 0)
 		gpu_set_blendmode(bm_normal)
 	}
 	surface_reset_target()
 	
-	if (render_pass = e_render_pass.INDIRECT)
-		render_pass_surf = surface_duplicate(app.project_render_indirect_denoiser ? render_surface_hdr[1] : render_surface_hdr[0])
+	render_pass_capture(e_render_pass.INDIRECT, indirectsurf)
 	
-	if (render_pass = e_render_pass.INDIRECT_SHADOWS)
-		render_pass_surf = surface_duplicate(render_surface_shadows)
+	render_pass_capture(e_render_pass.INDIRECT_SHADOWS, render_surface_shadows)
 }

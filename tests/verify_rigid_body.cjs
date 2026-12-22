@@ -7,7 +7,7 @@ function translate(s){return s.replace(/\/\/[^\n]*/g,'').replace(/\[[|?@]/g,'[')
  .replace(/\bwith\s*\(([^)]+)\)/g,'for (const __self of __instances($1)) with (__self)');}
 function fixture(){
  const f=math.fixture(),c=f.ctx,root=f.target,objects=c.app.project_timeline_list;
- Object.assign(c,{e_tl_type:{BODYPART:'part',FOLDER:'folder'},obj_timeline:objects,
+ Object.assign(c,{e_tl_type:{MODEL_PART:'part',FOLDER:'folder'},obj_timeline:objects,
   array_contains:(a,v)=>a.includes(v),is_array:Array.isArray,array:()=>[],sin:Math.sin,cos:Math.cos,min:Math.min,
   vec3_add:(a,b)=>a.map((v,i)=>v+b[i]),point3D_distance:(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i])),
   point3D_mul_matrix:(v,m)=>c.vec3_add(c.vec3_mul_matrix(v,m),m.slice(12,15)),matrix_position:m=>m.slice(12,15),
@@ -130,8 +130,8 @@ test('save/load preserves modes and never persists derived rotation overrides',(
  assert.ok(!read('project_save_timeline').includes('rigid_body_rotation'));
 });
 test('matrix evaluation installs solved rotations and bypasses Look At only during the solve',()=>{
- const source=read('tl_update_matrix');
- assert.ok(source.includes('rot = vec3(rigid_body_rotation[0], rigid_body_rotation[1], rigid_body_rotation[2])'));
+ const source=read('tl_update_transform')+read('tl_update_matrix');
+ assert.ok(source.includes('transformrot = vec3(rigid_body_rotation[0], rigid_body_rotation[1], rigid_body_rotation[2])'));
  assert.ok(source.includes('&& !(app.rigid_body_busy && array_length(rigid_body_rotation) = 3)'));
  assert.ok(source.indexOf('rigid_body_update()')<source.indexOf('animation_layers_end()'));
 });

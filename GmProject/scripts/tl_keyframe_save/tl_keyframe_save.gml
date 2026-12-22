@@ -1,10 +1,13 @@
-/// tl_keyframe_save(keyframe)
 /// @arg keyframe
 
 function tl_keyframe_save(kf)
 {
 	if (kf.value[e_value.PATH_OBJ] != null)
 		with (kf.value[e_value.PATH_OBJ])
+			tl_save()
+
+	if (kf.value[e_value.FOG_DENSITY_PATH] != null)
+		with (kf.value[e_value.FOG_DENSITY_PATH])
 			tl_save()
 	
 	if (kf.value[e_value.ATTRACTOR] != null)
@@ -18,7 +21,7 @@ function tl_keyframe_save(kf)
 	if (kf.value[e_value.IK_TARGET_ANGLE] != null)
 		with (kf.value[e_value.IK_TARGET_ANGLE])
 			tl_save()
-	
+			
 	if (kf.value[e_value.LOOK_AT_TARGET] != null)
 		with (kf.value[e_value.LOOK_AT_TARGET])
 			tl_save()
@@ -34,31 +37,39 @@ function tl_keyframe_save(kf)
 	if (kf.value[e_value.SCALE_TARGET] != null)
 		with (kf.value[e_value.SCALE_TARGET])
 			tl_save()
+			
+	if (kf.value[e_value.BEND_IK_TARGET] != null)
+		with (kf.value[e_value.BEND_IK_TARGET])
+			tl_save()
 	
 	if (kf.value[e_value.PARENT_TARGET] != null)
 		with (kf.value[e_value.PARENT_TARGET])
 			tl_save()
 	
-	
-	if (kf.value[e_value.TEXTURE_OBJ] > 0)
+	var tex = res_eval(kf.value[e_value.TEXTURE_OBJ]);
+	if (tex != null && instance_exists(tex))
 	{
-		kf.value[e_value.TEXTURE_OBJ].save = true
+		tex.save = true
 		
 		// Camera used as texture
-		if (kf.value[e_value.TEXTURE_OBJ].type = e_tl_type.CAMERA)
-			with (kf.value[e_value.TEXTURE_OBJ])
-				tl_save()
+		if (tex.type = e_tl_type.CAMERA)
+			with (tex)
+			tl_save()
 	}
 	
-	if (kf.value[e_value.TEXTURE_MATERIAL_OBJ] > 0)
-		kf.value[e_value.TEXTURE_MATERIAL_OBJ].save = true
+	tex = res_eval(kf.value[e_value.TEXTURE_MATERIAL_OBJ], e_texture_channel.MATERIAL)
+	if (tex != null && instance_exists(tex))
+		tex.save = true
 	
-	if (kf.value[e_value.TEXTURE_NORMAL_OBJ] > 0)
-		kf.value[e_value.TEXTURE_NORMAL_OBJ].save = true
+	tex = res_eval(kf.value[e_value.TEXTURE_NORMAL_OBJ], e_texture_channel.NORMAL)
+	if (tex != null && instance_exists(tex))
+		tex.save = true
 	
-	if (kf.value[e_value.SOUND_OBJ] != null)
-		kf.value[e_value.SOUND_OBJ].save = true
+	tex = kf.value[e_value.SOUND_OBJ]
+	if (tex != null && instance_exists(tex))
+		tex.save = true
 	
-	if (kf.value[e_value.TEXT_FONT] != null)
-		kf.value[e_value.TEXT_FONT].save = true
+	tex = res_eval(kf.value[e_value.TEXT_FONT])
+	if (tex != null && instance_exists(tex))
+		tex.save = true
 }

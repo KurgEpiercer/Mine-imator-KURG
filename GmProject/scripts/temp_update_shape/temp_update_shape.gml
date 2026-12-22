@@ -1,5 +1,3 @@
-/// temp_update_shape()
-
 function temp_update_shape()
 {
 	if (shape_vbuffer)
@@ -48,15 +46,7 @@ function temp_update_shape()
 			break
 		
 		case e_shape_type.SPHERE:
-			shape_vbuffer = vbuffer_create_sphere(rad, tex1, tex2, shape_detail, shape_ring_detail, shape_smooth, shape_invert)
-			break
-		
-		case e_shape_type.ICOSPHERE:
-			shape_vbuffer = vbuffer_create_icosphere(rad, tex1, tex2, shape_subdivision, shape_smooth, shape_invert, shape_morph)
-			break
-		
-		case e_shape_type.TORUS:
-			shape_vbuffer = vbuffer_create_torus(rad, tex1, tex2, false, false, shape_detail, shape_smooth, shape_invert, shape_tex_mapped, shape_major_size ,shape_minor_size)
+			shape_vbuffer = vbuffer_create_sphere(rad, tex1, tex2, shape_detail, shape_smooth, shape_invert)
 			break
 	}
 }

@@ -44,7 +44,7 @@ test('the graph editor draws the same held/switched curve that plays back', () =
 test('the parent is a per-key object reference handled like the other constraint targets', () => {
   assert.match(read('enums'), /SMOOTH_BIAS,\n\t\tPARENT_TARGET,\n/);
   assert.match(read('app_startup_lists'), /"SMOOTH_BIAS",\n\t\t"PARENT_TARGET",\n/);
-  for (const f of ['tl_value_is_obj', 'tl_value_get_save_id', 'tl_value_find_save_id', 'tl_value_default', 'tl_value_interpolate',
+  for (const f of ['tl_value_is_obj', 'tl_value_default', 'tl_value_interpolate',
     'project_load_find_save_ids', 'tl_keyframe_save', 'history_save_tl', 'history_restore_tl', 'history_save_part_usage_tl',
     'history_restore_part_usage_tl', 'temp_update_model_timeline_tree', 'tl_update_values', 'tl_update_values_smooth', 'tl_graph_sample'])
     assert.ok(read(f).includes('PARENT_TARGET') || read(f).includes('parent_target'), f);
@@ -72,7 +72,7 @@ test('switching at the playhead keeps prior motion, converts later keys and is o
   assert.ok(a.includes('h.save_default_keyframe_type = setting_default_keyframe_type'), 'Redo can create keys');
   assert.ok(a.includes('!tl_parent_switch_valid_target(tl, target)'));
   const v = read('tl_parent_switch');
-  assert.ok(v.includes('tl.type != e_tl_type.BODYPART') && v.includes('if (t = tl)\n\t\t\treturn false'), 'no rig parts, no loops');
+  assert.ok(v.includes('tl.type != e_tl_type.MODEL_PART') && v.includes('if (t = tl)\n\t\t\treturn false'), 'no rig parts, no loops');
 });
 test('the frame editor offers "Parent from this frame" for movable objects', () => {
   const t = read('tab_frame_editor_transform');

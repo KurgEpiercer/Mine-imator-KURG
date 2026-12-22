@@ -1,7 +1,6 @@
-/// action_tl_hide(timeline)
 /// @arg timeline
 
-function action_tl_hide(timeline)
+function action_tl_hide(tl)
 {
 	if (history_undo)
 	{
@@ -20,9 +19,18 @@ function action_tl_hide(timeline)
 	else
 	{
 		var hobj = history_save_var_start(action_tl_hide, false);
-		action_tl_hide_tree(timeline, !timeline.hide, hobj)
+		
+		var nval = !tl.hide;
+		if (tl.selected) // Apply to all selected timelines
+		{
+			with (obj_timeline)
+				if (selected && !parent_is_selected)
+					action_tl_hide_tree(id, nval, hobj)
+		}
+		else // Only apply to clicked timeline
+			action_tl_hide_tree(tl, nval, hobj)
 	}
 	
-	if (app.setting_viewport_optimization)
-		app_update_animate(true)
+	smear_dirty = true
+	render_world_changed()
 }

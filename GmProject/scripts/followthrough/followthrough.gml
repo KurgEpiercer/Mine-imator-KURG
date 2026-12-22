@@ -60,7 +60,7 @@ function followthrough_tip(node, chain)
 	}
 	if (count > 0)
 		return point3D_mul(sum, 1 / count)
-	if (node.type = e_tl_type.BODYPART && node.model_part != null)
+	if (node.type = e_tl_type.MODEL_PART && node.model_part != null)
 		return point3D_mul_matrix(rigid_target_local_endpoint(node), node.matrix)
 	return point3D_mul_matrix(point3D(0, 0, -8), node.matrix)
 }
@@ -386,7 +386,7 @@ function tab_followthrough()
 	draw_meter("followthroughgravity", dx, dy, dw, round(followthrough_gravity * 100), 0, 100, 0, 1, tab.transform.tbx_ft_gravity, action_followthrough_gravity)
 	tab_next()
 	tab_control(32)
-	draw_button_label("followthroughbake", dx, dy, dw, icons.KEYFRAME_SMALL, e_button.PRIMARY, action_followthrough_bake, e_anchor.LEFT, timeline_playing)
+	draw_button_label("followthroughbake", dx, dy, dw, icons.KEYFRAME_SMALL, e_button.FILLED, action_followthrough_bake, e_anchor.LEFT, timeline_playing)
 	tab_next()
 	tab_collapse_end()
 }

@@ -1,15 +1,18 @@
-/// minecraft_update_armor_generate(model, data, [res])
+/// @desc Generates and returns 4 armor skins.
 /// @arg model
 /// @arg data
-/// @arg [res]
-/// @desc Generates and returns 4 armor skins
+/// @arg [resource]
 
 function minecraft_update_armor_generate(model, data, res = null)
 {
-	var skins = [null, null, null, null];
+	var skins = [ null, null, null, null ];
+	
+	res = res_eval(res)
 	if (res = null || !res_is_ready(res) || (res.type != e_res_type.PACK && res.type != e_res_type.PACK_UNZIPPED))
 		res = mc_res
 	
+	draw_set_alpha(1)
+
 	for (var i = 0; i < 4; i++)
 	{
 		var piece = i * 4;
@@ -24,7 +27,7 @@ function minecraft_update_armor_generate(model, data, res = null)
 		trimmat = data[piece + 3]
 		//layernum = ((i = 2) ? "2" : "1")
 		
-		if (model == "armor_baby")
+		if (model = "armor_baby")
 			layername = "humanoid_baby"
 		else
 			layername = (i = 2) ? "humanoid_leggings" : "humanoid"
@@ -53,7 +56,7 @@ function minecraft_update_armor_generate(model, data, res = null)
 		// Trim
 		if (model != "armor_baby" && (trimpat != "none" && trimmat != "none"))
 		{
-			var palette = res.model_texture_map[?"trims/color_palettes/" + trimmat + (trimmat = basemat ? "_darker" : "")];
+			var palette = res.model_texture_map[?"palettes/trim/" + trimmat + (trimmat = basemat ? "_darker" : "")];
 			
 			surface_set_target(armorsurf)
 			{
@@ -62,7 +65,7 @@ function minecraft_update_armor_generate(model, data, res = null)
 				with (render_shader_obj)
 				{
 					shader_set(shader)
-					shader_palette_set(palette, res.model_texture_map[?"trims/color_palettes/trim_palette"])
+					shader_palette_set(palette, res.model_texture_map[?"palettes/trim_base"])
 				}
 				
 				draw_sprite(res.model_texture_map[?"trims/entity/" + layername + "/" + trimpat], 0, 0, 0)
@@ -75,9 +78,9 @@ function minecraft_update_armor_generate(model, data, res = null)
 			surface_reset_target()
 		}
 		
-		skins[i] = texture_surface(armorsurf);
+		skins[i] = texture_surface(armorsurf)
 		surface_free(armorsurf)
 	}
 	
-	return skins;
+	return skins
 }

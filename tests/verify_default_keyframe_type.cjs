@@ -44,12 +44,12 @@ test('preference changes leave existing keys unchanged',()=>{
 test('Redo uses the original action preference after the global preference changes',()=>{
  assert.match(snapshot,/app\.setting_default_keyframe_type/);
  c.setting_default_keyframe_type='smooth';run(snapshot);c.history_data={save_default_keyframe_type:c.save_default_keyframe_type};
- c.setting_default_keyframe_type='linear';c.app.history_redo=true;
+ c.setting_default_keyframe_type='linear';c.history_redo=true;
  assert.equal(c.tl_keyframe_add(0).value[0],'smooth');
- assert.equal(c.tl_keyframe_add(26).value[0],'spline');c.app.history_redo=false;
+ assert.equal(c.tl_keyframe_add(26).value[0],'spline');c.history_redo=false;
 });
 test('a stale track-local Redo flag cannot dereference missing history on normal creation',()=>{
- c.history_redo=true;c.app.history_redo=false;c.history_data=null;
+ c.history_redo=true;c.history_redo=false;c.history_data=null;
  for(const kind of ['linear','instant','bezier','smooth','spline']){
   c.keyframe_list=[];c.setting_default_keyframe_type=kind;assert.equal(c.tl_keyframe_add(0).value[0],kind);
  }

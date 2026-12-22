@@ -53,7 +53,7 @@ function fixture() {
   const timelines = [], frames = [], messages = [];
   const ctx = {
     console, X: 0, Y: 1, Z: 2, history_undo: false, history_redo: false,
-    current_time: 1000, setting_keyframe_highlight_seconds: 3,
+    current_time: 1000, setting_keyframe_highlight_seconds: 3, setting_timeline_hide_nonanimated: false,
     make_color_rgb: (r,g,b) => r + g * 256 + b * 65536,
     history: [], history_data: null, copy_kf_amount: 0,
     e_value: Object.fromEntries(['POS_X','POS_Y','POS_Z','ROT_X','ROT_Y','ROT_Z',
@@ -69,7 +69,7 @@ function fixture() {
     instance_exists:x=>x&&typeof x==='object'&&!x.deleted,
     save_id_get: x => x.save_id, save_id_find: id => timelines.find(x => x.save_id === id) || null,
     show_message: m => messages.push(m), text_get: s => s,
-    action_tl_play_break() {}, tl_update_values() {}, tl_update_matrix() {}, tl_update_length() {}, app_update_tl_edit() {},
+    action_tl_play_break() {}, tl_update_values() {}, tl_update_matrix() {}, tl_update_length() {}, project_update_counts() {}, app_update_tl_edit() {},
     __instances: x => Array.isArray(x) ? [...x] : [x],
     history_set() {
       const h = {mirror_from: [], mirror_to: [], mirror_pos: [], mirror_values: [],
@@ -132,7 +132,7 @@ function fixture() {
   ctx.e_value.amount = 14;
   ctx.obj_timeline = timelines; ctx.obj_keyframe = frames; ctx.app = ctx;
   function timeline(name, owner = null) {
-    const t = {ik_pose_owner:'',save_id: nextId++, model_part_name: name, part_of: owner, part_list: null,
+    const t = {animated: true, ik_pose_owner:'',save_id: nextId++, model_part_name: name, part_of: owner, part_list: null,
       model_part: owner ? {bend_invert: [false, false, false]} : null,
       selected: false, keyframe_list: [], keyframe_select: null, keyframe_select_amount: 0,
       value: Array(14).fill(0),

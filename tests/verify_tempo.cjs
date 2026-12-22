@@ -16,7 +16,7 @@ const ctx = vm.createContext({
   value_get_real: (v,d) => v === 'null' ? null : typeof v === 'number' || typeof v === 'boolean' ? v : d,
   json_save_var: (key,value) => stored[key] = value,
   log() {}, directory_create_lib() {}, directory_exists_lib: () => true,
-  setting_project_folder: '/projects/', popup_newproject: {folder: 'new', tbx_name: {text: 'New'}, tbx_author: {text: ''}, tbx_description: {text: ''}},
+  setting_project_folder: '/projects/', popup_current: null, open_url() {}, toast_last: {}, popup_new_project: {folder: 'new', tbx_name: {text: 'New'}, tbx_author: {text: ''}, tbx_description: {text: ''}},
   render_default_file: '', action_load_render_settings() {}, filename_get_valid: x => x,
   popup_close() {}, project_save() {stored.project_tempo = ctx.project_tempo;},
   toast_new() {}, e_toast: {POSITIVE: 1}, text_get: x => x, toast_add_action() {}, popup_open_url() {},

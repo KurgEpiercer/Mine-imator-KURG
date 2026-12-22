@@ -14,7 +14,7 @@ namespace CppProject
 			checks++;
 		};
 		app application;
-		application.history_redo = false;
+		global::history_redo = false;
 		application.timeline_length = 0;
 		global::history_data = null_;
 		struct Track : Object {
@@ -24,8 +24,6 @@ namespace CppProject
 		track.GetIntRef(M_keyframe_list) = ds_list_create();
 		track.GetIntRef(M_keyframe_current) = null_;
 		track.GetIntRef(M_keyframe_next) = null_;
-		// A track-local value must never decide whether an app action is Redo.
-		track.GetRealRef(M_history_redo) = true;
 		ArrType values;
 		for (int i = 0; i < e_value_amount; i++) values.Append(0);
 		values[e_value_SOUND_OBJ] = null_;
@@ -46,12 +44,11 @@ namespace CppProject
 			obj_history history;
 			history.save_default_keyframe_type = StringType("spline");
 			global::history_data = history.id;
-			application.history_redo = true;
-			track.GetRealRef(M_history_redo) = false;
+			global::history_redo = true;
 			application.setting_default_keyframe_type = StringType("linear");
 			IntType redo = tl_keyframe_add(ScopeAny(track.id), 0);
 			require(ObjType(obj_keyframe, redo)->value.Value(e_value_TRANSITION) == StringType("spline"));
-			application.history_redo = false;
+			global::history_redo = false;
 			global::history_data = null_;
 			while (ds_list_size(track.GetIntRef(M_keyframe_list)))
 				delete ObjType(obj_keyframe, DsList(track.GetIntRef(M_keyframe_list)).Value(0));

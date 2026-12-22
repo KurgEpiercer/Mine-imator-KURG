@@ -52,7 +52,7 @@ test('saved, defaulted, copied as strings and never interpolated', () => {
   assert.ok(S('app_startup_lists').includes(ch.map(c => `"AXIS_TRANS_${c}"`).join(',\n\t\t')));
   assert.match(S('tl_value_is_string'), /vid >= e_value\.AXIS_TRANS_POS_X && vid <= e_value\.AXIS_TRANS_SCA_Z/);
   assert.match(S('tl_value_default'), /case e_value\.AXIS_TRANS_SCA_Z:\n\t\t\treturn ""/);
-  assert.match(S('tl_value_interpolate'), /case e_value\.AXIS_TRANS_SCA_Z:\n\t\t\treturn val1/);
+  assert.match(S('tl_value_interpolate'), /case e_value\.AXIS_TRANS_SCA_Z:\n\t\t\treturn valuestart/);
   assert.match(S('tl_value_clamp'), /AXIS_TRANS_SCA_Z\)\n\t\treturn val/);
   const v = S('tl_axis_trans_vid');
   assert.ok(v.includes('AXIS_TRANS_POS_X + (vid - e_value.POS_X)') && v.includes('AXIS_TRANS_ROT_X + (vid - e_value.ROT_X)') && v.includes('AXIS_TRANS_SCA_X + (vid - e_value.SCA_X)'));

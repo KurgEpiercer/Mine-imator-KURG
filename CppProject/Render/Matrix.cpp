@@ -3,6 +3,8 @@
 #include "Type/VarType.hpp"
 #include "Type/VecType.hpp"
 
+#include <cmath>
+
 namespace CppProject
 {
 	Matrix::Matrix(RealType m0, RealType m4, RealType m8, RealType m12,
@@ -69,6 +71,7 @@ namespace CppProject
 					p.m[i * 4 + j] += m[i * 4 + k] * other.m[k * 4 + j];
 			}
 		}
+
 		return p;
 	}
 
@@ -95,6 +98,13 @@ namespace CppProject
 		m[1] = 0.0; m[5] = 1.0; m[9] = 0.0; m[13] = 0.0;
 		m[2] = 0.0; m[6] = 0.0; m[10] = 1.0; m[14] = 0.0;
 		m[3] = 0.0; m[7] = 0.0; m[11] = 0.0; m[15] = 1.0;
+	}
+
+	RealType Matrix::GetDeterminant() const
+	{
+		return m[0] * (m[5] * m[10] - m[9] * m[6]) -
+			   m[4] * (m[1] * m[10] - m[9] * m[2]) +
+			   m[8] * (m[1] * m[6] - m[5] * m[2]);
 	}
 
 	Matrix Matrix::GetInversed() const
@@ -138,6 +148,7 @@ namespace CppProject
 		for (IntType i = 0; i < 4; i++)
 			for (IntType j = 0; j < 4; j++)
 				t.m[i * 4 + j] = m[j * 4 + i];
+		
 		return t;
 	}
 
@@ -191,11 +202,11 @@ namespace CppProject
 		VecType newUp = VecType::CrossProduct(look, side);
 
 		return Matrix(
-				   side.x, side.y, side.z, -VecType::DotProduct(side, eye),
-				   newUp.x, newUp.y, newUp.z, -VecType::DotProduct(newUp, eye),
-				   look.x, look.y, look.z, -VecType::DotProduct(look, eye),
-				   0.0, 0.0, 0.0, 1.0
-			   );
+			side.x, side.y, side.z, -VecType::DotProduct(side, eye),
+			newUp.x, newUp.y, newUp.z, -VecType::DotProduct(newUp, eye),
+			look.x, look.y, look.z, -VecType::DotProduct(look, eye),
+			0.0, 0.0, 0.0, 1.0
+		);
 	}
 
 	Matrix Matrix::Translation(RealType x, RealType y, RealType z)
@@ -220,6 +231,7 @@ namespace CppProject
 		RealType x = axis.x;
 		RealType y = axis.y;
 		RealType z = axis.z;
+
 		return {
 			x * x + (1.0 - x * x) * c, x * y * (1.0 - c) - z * s, x * z * (1.0 - c) + y * s, 0.0,
 			x * y * (1.0 - c) + z * s, y * y + (1.0 - y * y) * c, y * z * (1.0 - c) - x * s, 0.0,
@@ -230,9 +242,42 @@ namespace CppProject
 
 	Matrix Matrix::Rotation(RealType pitch, RealType roll, RealType yaw)
 	{
-		return Rotation({ 0, 0, 1 }, yaw) *
-			   Rotation({ 1, 0, 0 }, pitch) *
-			   Rotation({ 0, 1, 0 }, roll);
+		if (!std::isfinite(pitch) || !std::isfinite(roll) || !std::isfinite(yaw))
+			return Rotation({ 0, 0, 1 }, yaw) *
+				   Rotation({ 1, 0, 0 }, pitch) *
+				   Rotation({ 0, 1, 0 }, roll);
+
+		RealType sx = 0.0, sy = 0.0, sz = 0.0;
+		RealType cx = 1.0, cy = 1.0, cz = 1.0;
+		if (pitch != 0.0)
+		{
+			RealType angle = pitch * DEGTORAD;
+			sx = sin(angle);
+			cx = cos(angle);
+		}
+		if (roll != 0.0)
+		{
+			RealType angle = roll * DEGTORAD;
+			sy = sin(angle);
+			cy = cos(angle);
+		}
+		if (yaw != 0.0)
+		{
+			RealType angle = yaw * DEGTORAD;
+			sz = sin(angle);
+			cz = cos(angle);
+		}
+
+		// Compose Z, X, then Y without multiplying the sparse matrices
+		// Adding zero preserves the zero sign of the original dot products
+		RealType sxsz = sx * sz;
+		RealType sxcz = sx * cz;
+		return {
+			(cy * cz + sy * sxsz) + 0.0, (-cy * sz + sy * sxcz) + 0.0, sy * cx + 0.0, 0.0,
+			cx * sz + 0.0, cx * cz + 0.0, -sx + 0.0, 0.0,
+			(-sy * cz + cy * sxsz) + 0.0, (sy * sz + cy * sxcz) + 0.0, cy * cx + 0.0, 0.0,
+			0.0, 0.0, 0.0, 1.0
+		};
 	}
 
 	Matrix Matrix::Rotation(const VecType& angles)

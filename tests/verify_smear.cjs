@@ -7,8 +7,8 @@ function translate(s){return s.replace(/\/\/[^\n]*/g,'').replace(/\[[|?@]/g,'[')
  .replace(/(ribbon|style|strand|strand % 2) = ([0-9]+) \?/g,'$1 === $2 ?');}
 function fixture(){
  const c=math.fixture().ctx,captures=[],batches=[],textures=[],buffers=new Map(),freed=[],renders=[];
- Object.assign(c,{e_tl_type:{BODYPART:'part'},e_vertex_wave:{NONE:0},e_value:{VISIBLE:0,ALPHA:1,SMEAR_ACTIVE:2},
-  e_render_mode:new Proxy({},{get:(_,k)=>k}),render_mode:'COLOR',render_alpha_hash:true,
+ Object.assign(c,{e_tl_type:{MODEL_PART:'part'},e_vertex_wave:{NONE:0},e_value:{VISIBLE:0,ALPHA:1,SMEAR_ACTIVE:2},
+  e_render_mode:new Proxy({},{get:(_,k)=>k}),render_mode:'COLOR',history_undo:false,history_redo:false,tl_edit:null,render_alpha_hash:true,
   make_color_rgb:(r,g,b)=>r+g*256+b*65536,is_array:Array.isArray,value_get_real:(v,d)=>typeof v==='number'||typeof v==='boolean'?v:d,
   ds_list_valid:Array.isArray,ds_list_size:a=>a.length,min:Math.min,max:Math.max,ceil:Math.ceil,floor:Math.floor,power:Math.pow,sin:Math.sin,
   point_lerp:(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),c_black:0,
@@ -25,14 +25,14 @@ function fixture(){
   render_set_texture:(tex,type)=>textures.push([tex,type,c.shader_texture_surface]),
   c_white:0xffffff,surface_exists:id=>id===42,surface_create:()=>{c.white_creations++;return 42;},white_creations:0,
   surface_set_target(){},surface_reset_target(){},draw_clear_alpha:(color,alpha)=>{assert.equal(color,0xffffff);assert.equal(alpha,1);},
-  render_set_uniform(){},render_set_uniform_int(){},vbuffer_render:b=>renders.push(b),spr_default_material:1,spr_default_normal:2,
+  render_set_uniform(){},render_set_uniform_color(){},render_set_material_textures_none(){},e_uniform:{EMISSIVE:1,ALPHA_HASH:2,REPLACE_COLOR:3},render_set_uniform_int(){},vbuffer_render:b=>renders.push(b),spr_default_material:1,spr_default_normal:2,
  });
  Object.assign(c.app,{project_timeline_list:[],smear_buffers:[],smear_frame:null,smear_dirty:true,timeline_marker:10,
   editor_pose_sampling:false,history_undo:false,history_redo:false,timeline_playing:false,tl_edit:null,smear_white_surface:null});
  for(const n of ['spline_curve','smear_strokes','smear_frames'])vm.runInContext(translate(read(n)),c);
  const track={id:1,save_id:'arm',type:'part',animation_layer_target:'',ik_pose_owner:'',hide:false,render_visible:true,
   model_part:{bounds_start:[-2,-2,-12],bounds_end:[2,2,0]},matrix_render:c.matrix_build(0,10,0,0,0,0,1,1,1),value:[0,0,true],value_inherit:[true,1],smear_config:Array.from(c.smear_defaults())};
- c.app.project_timeline_list.push(track);c.app.tl_edit=track;track.smear_config[0]=true;
+ c.app.project_timeline_list.push(track);c.tl_edit=track;track.smear_config[0]=true;
  c.editor_pose_capture=(frame,root)=>{captures.push(frame);assert.equal(root,c.app);return [[track,c.matrix_build(0,frame,0,0,0,0,1,1,1),[0,0,0]]];};
  c.editor_pose_capture_batch=(frames,root)=>{if(frames.length)batches.push([...frames]);return frames.map(frame=>c.editor_pose_capture(frame,root));};
  return {c,track,captures,batches,textures,buffers,freed,renders};
@@ -84,16 +84,16 @@ test('multiple enabled parts share capture times and export uses the scene rende
  const f=fixture(),c=f.c,second={...f.track,id:2,save_id:'other',smear_config:[...f.track.smear_config]};c.app.project_timeline_list.push(second);
  c.editor_pose_capture=(frame)=>{f.captures.push(frame);const m=c.matrix_build(0,frame,0,0,0,0,1,1,1);return [[f.track,m],[second,m]];};
  c.window_state='export_movie';c.smear_prepare();assert.equal(f.captures.length,2);assert.equal(f.batches.length,1);assert.equal(c.app.smear_buffers.length,2);
- for(const mode of ['COLOR','COLOR_FOG','COLOR_FOG_LIGHTS','MATERIAL','HIGH_DEPTH_NORMAL','SCENE_TEST','ALPHA_FIX','WOLVIZA','WOLVIZA_GM']){c.render_mode=mode;c.smear_render();}
- assert.equal(f.renders.length,18);for(const mode of ['CLICK','SELECT','PLACE','HIGH_LIGHT_SUN_DEPTH']){c.render_mode=mode;c.smear_render();}
- assert.equal(f.renders.length,18);
- assert.equal(c.white_creations,1);assert.ok(f.textures.some(t=>t[0]===42&&t[2]===true));assert.ok(f.textures.every(t=>t[0]!=null));
+ for(const mode of ['COLOR','COLOR_FOG','COLOR_FOG_LIGHTS','G_BUFFERS','SCENE_TEST','ALPHA_FIX']){c.render_mode=mode;c.smear_render();}
+ assert.equal(f.renders.length,12);for(const mode of ['CLICK','SELECT','PLACE','HIGH_LIGHT_SUN_DEPTH']){c.render_mode=mode;c.smear_render();}
+ assert.equal(f.renders.length,12);
+ assert.equal(c.white_creations,1);assert.ok(f.textures.some(t=>t[1]===42&&t[2]===true));assert.ok(f.textures.every(t=>t[1]!=null));
 });
 test('configuration edits create no keyframes and support Undo/Redo on the original part',()=>{
  const {c,track}=fixture(),old=[...track.smear_config];c.action_smear_set(4,4,false);
- assert.equal(track.smear_config[4],4);assert.equal(c.histories,1);c.history_data=c.last_history;c.app.history_undo=true;c.app.tl_edit=null;
+ assert.equal(track.smear_config[4],4);assert.equal(c.histories,1);c.history_data=c.last_history;c.history_undo=true;c.tl_edit=null;
  c.action_smear_set();assert.deepEqual(Array.from(track.smear_config),old);
- c.app.history_undo=false;c.app.history_redo=true;c.action_smear_set();assert.equal(track.smear_config[4],4);
+ c.history_undo=false;c.history_redo=true;c.action_smear_set();assert.equal(track.smear_config[4],4);
 });
 test('actual configuration serialization round-trips enabled and disabled settings and copies independently',()=>{
  const {c,track}=fixture();let saved;
@@ -112,7 +112,7 @@ test('save/load hooks and duplicate copies retain the configuration, including d
  assert.ok(read('project_save_timeline').includes('json_save_array_start("kurg_smear")'));
  assert.ok(read('project_load_timeline').includes('smear_load(map[?"kurg_smear"])'));
  assert.ok(read('tl_copy').includes('to.smear_config = array_copy_1d(smear_config)'));
- assert.ok(read('render_start').includes('smear_prepare()'));assert.ok(read('render_world').includes('smear_render()'));
+ assert.ok(read('render_setup').includes('smear_prepare()'));assert.ok(read('render_world').includes('smear_render()'));
  assert.ok(read('app_startup_collapse').includes('collapse_register("smearframes")'));
 });
 test('Brush, Slashes and Crescent are distinct deterministic ink meshes with finite normals',()=>{

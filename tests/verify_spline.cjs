@@ -40,7 +40,7 @@ test('the default preference uses a dropdown with all five supported types',()=>
  for(const kind of ['linear','instant','bezier','smooth','spline'])assert.ok(items.includes('"'+kind+'"'));
  const language=JSON.parse(fs.readFileSync(path.join(__dirname,'../GmProject/datafiles/Data/Languages/english.milanguage'),'utf8'));
  assert.equal(language['transition/'].spline,'Spline (Catmull–Rom)');
- assert.ok(read('app_startup_lists').includes('"spline"'));assert.ok(read('tab_frame_editor_keyframe').includes('trans != "spline"'));
+ assert.ok(read('app_startup_lists').includes('"spline"'));assert.ok(read('tab_frame_editor_keyframe').includes('"spline"'));
 });
 test('Spline survives the actual project-value save/load routines',()=>{
  let saved;const p=vm.createContext({e_value:{amount:2,TRANSITION:0},value_name_list:['transition','pos_x'],

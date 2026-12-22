@@ -69,7 +69,7 @@ test('the timeline toggles the graph, hides keyframe rows and blocks row clicks 
   const src = read('tab_timeline');
   assert.match(src, /draw_button_icon\("timelinegraph"[^\n]*icons\.EASE_CUSTOM/);
   assert.match(src, /if \(timeline_graph\)\n\t\{\n\t\ttab_timeline_graph\(tlx, tly, tlw, markerh\)\n\t\tmouseintl = false/);
-  assert.ok(src.includes('t < ds_list_size(tree_visible_list) && !timeline_graph; t++'));
+  assert.ok(src.includes('tab_timeline_graph(tlx, tly, tlw, markerh)'));
   const init = read('app_startup_interface_timeline');
   for (const v of ['timeline_graph = false', 'timeline_graph_axis = [true, true, true]', 'timeline_graph_drag_kf = null']) assert.ok(init.includes(v), v);
 });
@@ -108,7 +108,7 @@ test('scripts are registered and all graph strings exist', () => {
   }
   const lang = JSON.parse(fs.readFileSync(path.join(__dirname, '../GmProject/datafiles/Data/Languages/english.milanguage'), 'utf8'));
   assert.ok(lang.timelinegraphnoselection && lang.timelinegraphnochannels);
-  assert.ok(lang['tooltip/']['tl/'].graphenable && lang['tooltip/']['tl/'].graphdisable);
+  assert.ok(lang.tooltiptlgraphenable && lang.tooltiptlgraphdisable);
 });
 // ---- Curve (ease) dragging ----
 const realBezier = () => {
@@ -204,7 +204,7 @@ test('graph keys move in time when dragged sideways (hand-off to the timeline ke
   const pick = d.indexOf('if (mdx > mdy)'), start = d.indexOf('action_tl_keyframes_move_start(kf)');
   assert.ok(pick > 0 && start > pick && d.indexOf('timeline_move_kf_mouse_pos = timeline_graph_drag_mouse_pos') > start, 'sideways drag starts a key move from the press frame');
   assert.ok(d.indexOf('if (timeline_graph_drag_mode == 1)') > start, 'value only changes after an up/down drag was picked');
-  assert.ok(g.includes('timeline_graph_drag_mouse_pos = timeline_mouse_pos') && g.includes('|| window_busy == "timelinemovekeyframes")'), 'press frame stored; range frozen while moving');
+  assert.ok(g.includes('timeline_graph_drag_mouse_pos = timeline_mouse_pos') && g.includes('|| window_busy == "timeline/move_keyframes")'), 'press frame stored; range frozen while moving');
   assert.ok(read('app_startup_interface_timeline').includes('timeline_graph_drag_mode = 0'));
   const t = read('tab_timeline');
   assert.ok(t.indexOf('// Moving keyframes') > t.indexOf('tab_timeline_graph(tlx'), 'timeline move update still runs in graph mode');

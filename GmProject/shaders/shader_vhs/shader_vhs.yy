@@ -1,10 +1,12 @@
 {
-  "resourceType": "GMShader",
-  "resourceVersion": "1.0",
-  "name": "shader_vhs",
-  "type": 1,
-  "parent": {
-    "name": "Mine-imator",
-    "path": "Mine-imator.yyp",
+  "$GMShader":"",
+  "%Name":"shader_vhs",
+  "name":"shader_vhs",
+  "parent":{
+    "name":"Effects",
+    "path":"folders/Shaders/Effects.yy",
   },
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
 }

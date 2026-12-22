@@ -15,7 +15,7 @@ function view_key_path_draw(view, cam)
 		return 0
 	
 	if (window_state == "export_movie" || setting_overlay_key_path == 0 || !view.gizmos || tl == null || !instance_exists(tl) || tl == cam || (setting_overlay_key_path == 1 && tl.type != e_tl_type.CAMERA) ||
-		tl.hide || !tl.render_visible || !tl.value_type[e_value_type.TRANSFORM_POS] || tl.type == e_tl_type.BODYPART || tl.value[e_value.POS_TARGET] != null)
+		tl.hide || !tl.render_visible || !tl.value_type[e_value_type.TRANSFORM_POS] || tl.type == e_tl_type.MODEL_PART || tl.value[e_value.POS_TARGET] != null)
 	{
 		if (dragging)
 			window_busy = ""
@@ -175,7 +175,7 @@ function view_key_path_draw(view, cam)
 		
 		mouse_cursor = cr_size_all
 		view_control_plane_update()
-		var hit = point3D_plane_intersect(view_control_plane_origin, view_control_plane_normal, cam_from, view_control_ray_dir);
+		var hit = ray_plane_intersect(cam_from, view_control_ray_dir, view_control_plane_origin, view_control_plane_normal);
 		var move = point3D_sub(hit, view_control_plane_origin);
 		
 		// Hold X/Y/Z to move along that axis only (Y and Z follow the editor's labels)

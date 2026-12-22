@@ -13,24 +13,8 @@ namespace CppProject
 		if (!srcBuf || !dstBuf)
 			return;
 
-		const int threadCount = std::thread::hardware_concurrency();
-		int chunkSize = size / threadCount;
-
-		std::vector<std::thread> workers;
-		for (int i = 0; i < threadCount; ++i)
-		{
-			int chunkStart = i * chunkSize;
-			int chunkEnd = (i == threadCount - 1) ? size : (i + 1) * chunkSize;
-			int chunkLength = chunkEnd - chunkStart;
-
-			workers.emplace_back([=]() {
-				dstBuf->data.Copy(srcBuf->data, chunkLength, srcOffset + chunkStart, dstOffset + chunkStart);
-			});
-		}
-
-		for (auto& t : workers) t.join();
+		dstBuf->data.Copy(srcBuf->data, size, srcOffset, dstOffset);
 	}
-
 
 	IntType buffer_create(IntType size, IntType type, IntType align)
 	{
@@ -51,37 +35,19 @@ namespace CppProject
 
 	void buffer_fill(IntType id, IntType offset, IntType type, VarType value, IntType size)
 	{
-		Buffer* buf = FindBuffer(id);
-		if (!buf) return;
-
-		const int threadCount = std::thread::hardware_concurrency();
-		int chunkSize = size / threadCount;
-
-		std::vector<std::thread> workers;
-		for (int i = 0; i < threadCount; ++i)
+		if (Buffer* buf = FindBuffer(id))
 		{
-			int chunkStart = offset + i * chunkSize;
-			int chunkEnd = (i == threadCount - 1) ? offset + size : chunkStart + chunkSize;
-
-			workers.emplace_back([=]() {
-				IntType pos = chunkStart;
-				while (pos < chunkEnd)
-				{
-					if (!buf->WriteVar(type, value, pos))
-						break;
-					++pos;
-				}
-			});
+			IntType pos = offset;
+			while (pos < offset + size && buf->WriteVar(type, value, pos))
+				continue;
 		}
-
-		for (auto& t : workers) t.join();
 	}
-
 
 	IntType buffer_get_size(IntType id)
 	{
 		if (Buffer* buf = FindBuffer(id))
 			return buf->data.Size();
+		
 		return 0;
 	}
 
@@ -107,6 +73,7 @@ namespace CppProject
 			else
 				delete buf;
 		}
+		
 		return -1;
 	}
 
@@ -161,6 +128,7 @@ namespace CppProject
 	{
 		if (Buffer* buf = FindBuffer(id))
 			return buf->pos;
+		
 		return -1;
 	}
 
@@ -169,46 +137,7 @@ namespace CppProject
 		if (Buffer* buf = FindBuffer(id))
 			if (buf->WriteVar(type, value, buf->pos))
 				return 0;
+		
 		return -1;
-	}
-
-	IntType buffer_fast_peek_u8(IntType id, IntType offset)
-	{
-		if (Buffer* buf = FindBuffer(id))
-			return CAST_BITS(uchar, buf->data[offset]);
-		return 0;
-	}
-
-	IntType buffer_fast_peek_s32(IntType id, IntType offset)
-	{
-		if (Buffer* buf = FindBuffer(id))
-			return CAST_BITS(int32_t, buf->data[offset]);
-		return 0;
-	}
-
-	void buffer_fast_poke_u8(IntType id, IntType offset, IntType value)
-	{
-		if (Buffer* buf = FindBuffer(id))
-			CAST_BITS(uchar, buf->data[offset]) = (uchar)value;
-	}
-
-	void buffer_fast_poke_s32(IntType id, IntType offset, IntType value)
-	{
-		if (Buffer* buf = FindBuffer(id))
-			CAST_BITS(int32_t, buf->data[offset]) = (int32_t)value;
-	}
-
-	void buffer_write_string(StringType arg)
-	{
-		if (Buffer* buf = FindBuffer(global::buffer_current))
-		{
-			QString str = arg.QStr();
-			IntType len = str.length();
-			if (buf->pos + len > buf->data.Size()) // Allocate data
-				buf->data.Alloc(buf->data.Size() + len);
-
-			for (QChar c : str)
-				buf->data[buf->pos++] = (uchar)c.unicode();
-		}
 	}
 }

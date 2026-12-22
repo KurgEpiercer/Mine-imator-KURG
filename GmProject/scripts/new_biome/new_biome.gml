@@ -1,7 +1,6 @@
-/// new_biome(name, tx, ty, hardcoded, grass, foliage, dryfoliage, water, base)
 /// @arg name
-/// @arg tx
-/// @arg ty
+/// @arg texturex
+/// @arg texturey
 /// @arg hardcoded
 /// @arg grass
 /// @arg foliage
@@ -14,7 +13,8 @@ function new_biome(name, tx, ty, hardcoded, grass, foliage, dryfoliage, water, b
 	with (new_obj(obj_biome))
 	{
 		// Name
-		id.name = argument0
+		self.name = name
+		dimension = "overworld"
 		group = false
 		display_name = minecraft_asset_get_name("biome", name)
 		
@@ -23,11 +23,16 @@ function new_biome(name, tx, ty, hardcoded, grass, foliage, dryfoliage, water, b
 		txy[1] = ty
 		
 		// Color
-		id.hardcoded = hardcoded
+		self.hardcoded = hardcoded
 		color_grass = grass
 		color_foliage = foliage
 		color_dry_foliage = dryfoliage
 		color_water = water
+		ground_name = ""
+		fog_enabled = false
+		fog_color = c_sky_overworld
+		sky_enabled = false
+		sky_color = c_sky_overworld
 		
 		// Variants
 		biome_base = base

@@ -20,7 +20,7 @@ console.log('PASS with no stop key it repeats forever');
 const add = read('tl_keyframe_add');
 assert.ok(add.indexOf('kf.value[e_value.LOOP_START] = 0') > add.indexOf('kf.value[v] = value[v]'), 'new keys never inherit loop marks');
 const u = read('tl_update_values');
-assert.ok(u.includes('var marker = tl_loop_time(id, app.timeline_marker)') && u.includes('tl_update_values_progress(marker)'));
+assert.ok(u.includes('sample_marker = tl_loop_time(id, app.timeline_marker)') && u.includes('tl_keyframe_index_after(keyframe_list, search_marker)') && u.includes('tl_update_values_progress(sample_marker)'));
 assert.ok(read('tl_graph_sample').includes('tl_loop_time(tl, t0 + i * dt)'));
 assert.ok(read('enums').includes('PARENT_TARGET,\n\t\tLOOP_START,\n\t\tLOOP_END,') && read('app_startup_lists').includes('"LOOP_START",\n\t\t"LOOP_END"'));
 const a = read('action_tl_loop');

@@ -24,7 +24,7 @@ test('On and Off survive actual value serialization, with default On for legacy 
  const old=[true];p.project_load_values({},old);assert.equal(old[0],true);
 });
 test('the new channel is appended, preserving all existing channel indices',()=>{
- assert.match(read('enums'),/EASE_OUT_Y,\s*SMEAR_ACTIVE,\s*SMOOTH_TENSION,\s*SMOOTH_BIAS,\s*PARENT_TARGET,\s*LOOP_START,\s*LOOP_END,/);
- assert.match(read('app_startup_lists'),/"EASE_OUT_Y",\s*"SMEAR_ACTIVE"/);
+ assert.match(read('enums'),/FOG_NOISE_POWER,\s*SMEAR_ACTIVE,\s*SMOOTH_TENSION,\s*SMOOTH_BIAS,\s*PARENT_TARGET,\s*LOOP_START,\s*LOOP_END,/);
+ assert.match(read('app_startup_lists'),/"FOG_NOISE_POWER",\s*"SMEAR_ACTIVE"/);
 });
 console.log(`${count} keyed-smear checks passed`);

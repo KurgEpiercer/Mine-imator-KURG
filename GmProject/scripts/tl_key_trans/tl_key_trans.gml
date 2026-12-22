@@ -8,7 +8,7 @@ function tl_key_trans(values, tv)
 {
 	if (tv >= 0 && values[tv] != "")
 	{
-		var p = string_split(values[tv], "|");
+		var p = string_split_escaped(values[tv], "|");
 		if (array_length(p) == 7)
 			return [p[0], real(p[1]), real(p[2]), real(p[3]), real(p[4]), real(p[5]), real(p[6])]
 	}

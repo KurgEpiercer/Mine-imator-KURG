@@ -9,11 +9,26 @@ namespace CppProject
 	{
 		struct Saved { Object* object; Object::State state; };
 		std::vector<Saved> saved;
+		// Matrix updates mark views and the world as changed; a sample must not cause a redraw.
+		struct SavedView { IntType id; BoolType update, gizmos; };
+		std::vector<SavedView> views;
+		IntType worldId = global::render_world_id;
+		PoseTransaction()
+		{
+			for (const auto id : Object::GetAll(ID_obj_view))
+				views.push_back({id, ObjType(obj_view, id)->update, ObjType(obj_view, id)->update_gizmos});
+		}
 		void Save(Object* object) { saved.push_back({object, object->CaptureState()}); }
 		~PoseTransaction()
 		{
 			for (auto& entry : saved)
 				entry.object->RestoreState(entry.state);
+			for (auto& view : views)
+			{
+				ObjType(obj_view, view.id)->update = view.update;
+				ObjType(obj_view, view.id)->update_gizmos = view.gizmos;
+			}
+			global::render_world_id = worldId;
 		}
 	};
 
@@ -25,27 +40,25 @@ namespace CppProject
 			return result;
 		scene->editor_pose_sampling = true;
 		scene->timeline_marker = frame;
-		scene->setting_viewport_optimization = false;
 		scene->project_ik_part_array = null_;
 		scene->project_inherit_pose_array = ArrType();
-		scene->project_copy_obj_array = ArrType();
 		for (const auto id : timelines)
 		{
 			auto tl = ObjType(obj_timeline, id);
+			tl->update_matrix = true; // Also makes the keyframe value cache evaluate every channel
 			tl_update_values(ScopeAny(tl->id), true);
-			tl->update_matrix = true;
 		}
-		tl_update_matrix(ScopeAny(scene->id), false, true, false, false, false);
+		tl_update_matrix(ScopeAny(scene->id), false, true, false);
 		// Existing path geometry remains read-only; apply its sampled offset and transform.
 		for (const auto id : timelines)
 			ObjType(obj_timeline, id)->update_matrix = true;
-		tl_update_matrix(ScopeAny(scene->id), true, true, false, false, false);
+		tl_update_matrix(ScopeAny(scene->id), true, true, false);
 
 		for (const auto id : timelines)
 		{
 			auto tl = ObjType(obj_timeline, id);
 			auto ancestor = tl;
-			bool included = (root == scene->id && tl->type == e_tl_type_BODYPART);
+			bool included = (root == scene->id && tl->type == e_tl_type_MODEL_PART);
 			while (ancestor)
 			{
 				if (ancestor->id == root) { included = true; break; }

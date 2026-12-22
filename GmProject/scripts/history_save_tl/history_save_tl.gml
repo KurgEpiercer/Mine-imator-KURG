@@ -1,6 +1,5 @@
-/// history_save_tl(timeline)
-/// @arg timeline
 /// @desc Saves a timeline in memory.
+/// @arg timeline
 
 function history_save_tl(tl)
 {
@@ -9,6 +8,31 @@ function history_save_tl(tl)
 	
 	with (tl)
 		tl_copy(save)
+
+	save.block_build_waterlogged = null
+	
+	with (tl)
+	{
+		// Save waterlogging from the timeline's hidden block in its parent structure
+		if (!block_timeline && block_build_name != "" && parent != app && type_is_structure(parent.type))
+		{
+			var block = mc_assets.block_name_map[?block_build_name];
+			if (!is_undefined(block) && block != null && block.tl_mesh)
+			{
+				var stateid, anchor, pos, data;
+				stateid = block_get_state_id(block, block_build_state)
+				anchor = block_get_timeline_position(block, stateid)
+				pos = vec3_sub(tl_value_get_vec3(e_value.POS_X), vec3(anchor[Y], block_size - anchor[X], anchor[Z]))
+				pos = vec3(floor(pos[X] / block_size + 0.001), floor(pos[Y] / block_size + 0.001), floor(pos[Z] / block_size + 0.001))
+				
+				with (parent)
+					data = block_meshes_get_block(pos[X], pos[Y], pos[Z])
+
+				if (data[0] = block.block_id && block_get_state_id_value(block, data[1], "visible") = "false")
+					save.block_build_waterlogged = data[2]
+			}
+		}
+	}
 	
 	with (save)
 	{
@@ -17,7 +41,11 @@ function history_save_tl(tl)
 		
 		// Save values
 		for (var v = 0; v < e_value.amount; v++)
+		{
 			value_default[v] = tl_value_get_save_id(v, tl.value_default[v])
+			if (!animated)
+				value[v] = tl_value_get_save_id(v, tl.value[v])
+		}
 		
 		// Save keyframes
 		kf_amount = ds_list_size(tl.keyframe_list)
@@ -52,6 +80,7 @@ function history_save_tl(tl)
 		// Save references in timelines
 		usage_tl_texture_amount = 0
 		usage_tl_path_amount = 0
+		usage_tl_fog_path_amount = 0
 		usage_tl_attractor_amount = 0
 		usage_tl_ik_target_amount = 0
 		usage_tl_ik_target_angle_amount = 0
@@ -59,6 +88,8 @@ function history_save_tl(tl)
 		usage_tl_look_at_target_amount = 0
 		usage_tl_copy_pos_target_amount = 0
 		usage_tl_copy_scale_target_amount = 0
+		usage_tl_bnd_ik_target_amount = 0
+		
 		usage_tl_parent_target_amount = 0
 		with (obj_timeline)
 		{
@@ -74,12 +105,18 @@ function history_save_tl(tl)
 				save.usage_tl_path_amount++
 			}
 			
+			if (value[e_value.FOG_DENSITY_PATH] = tl)
+			{
+				save.usage_tl_fog_path_save_id[save.usage_tl_fog_path_amount] = save_id
+				save.usage_tl_fog_path_amount++
+			}
+
 			if (value[e_value.ATTRACTOR] = tl)
 			{
 				save.usage_tl_attractor_save_id[save.usage_tl_attractor_amount] = save_id
 				save.usage_tl_attractor_amount++
 			}
-			
+
 			if (value[e_value.IK_TARGET] = tl)
 			{
 				save.usage_tl_ik_target_save_id[save.usage_tl_ik_target_amount] = save_id
@@ -115,6 +152,12 @@ function history_save_tl(tl)
 				save.usage_tl_copy_scale_target_amount++
 			}
 			
+			if (value[e_value.BEND_IK_TARGET] = tl)
+			{
+				save.usage_tl_bnd_ik_target_save_id[save.usage_tl_bnd_ik_target_amount] = save_id
+				save.usage_tl_bnd_ik_target_amount++
+			}
+			
 			if (value[e_value.PARENT_TARGET] = tl)
 			{
 				save.usage_tl_parent_target_save_id[save.usage_tl_parent_target_amount] = save_id
@@ -125,14 +168,18 @@ function history_save_tl(tl)
 		// Save references in keyframes
 		usage_kf_texture_amount = 0
 		usage_kf_path_amount = 0
+		usage_kf_fog_path_amount = 0
 		usage_kf_ik_target_amount = 0
 		usage_kf_ik_target_angle_amount = 0
+		usage_kf_attractor_amount = 0
+		usage_kf_bnd_ik_target_amount = 0
 		usage_kf_look_at_target_amount = 0
 		usage_kf_copy_rot_target_amount = 0
 		usage_kf_copy_pos_target_amount = 0
 		usage_kf_copy_scale_target_amount = 0
 		usage_kf_parent_target_amount = 0
 		usage_kf_attractor_amount = 0
+		
 		with (obj_keyframe)
 		{
 			if (value[e_value.TEXTURE_OBJ] = tl)
@@ -149,6 +196,13 @@ function history_save_tl(tl)
 				save.usage_kf_path_amount++
 			}
 			
+			if (value[e_value.FOG_DENSITY_PATH] = tl)
+			{
+				save.usage_kf_fog_path_tl_save_id[save.usage_kf_fog_path_amount] = save_id_get(timeline)
+				save.usage_kf_fog_path_index[save.usage_kf_fog_path_amount] = ds_list_find_index(timeline.keyframe_list, id)
+				save.usage_kf_fog_path_amount++
+			}
+
 			if (value[e_value.IK_TARGET] = tl)
 			{
 				save.usage_kf_ik_target_tl_save_id[save.usage_kf_ik_target_amount] = save_id_get(timeline)
@@ -196,6 +250,13 @@ function history_save_tl(tl)
 				save.usage_kf_copy_scale_target_tl_save_id[save.usage_kf_copy_scale_target_amount] = save_id_get(timeline)
 				save.usage_kf_copy_scale_target_index[save.usage_kf_copy_scale_target_amount] = ds_list_find_index(timeline.keyframe_list, id)
 				save.usage_kf_copy_scale_target_amount++
+			}
+			
+			if (value[e_value.BEND_IK_TARGET] = tl)
+			{
+				save.usage_kf_bnd_ik_target_tl_save_id[save.usage_kf_bnd_ik_target_amount] = save_id_get(timeline)
+				save.usage_kf_bnd_ik_target_index[save.usage_kf_bnd_ik_target_amount] = ds_list_find_index(timeline.keyframe_list, id)
+				save.usage_kf_bnd_ik_target_amount++
 			}
 			
 			if (value[e_value.PARENT_TARGET] = tl)

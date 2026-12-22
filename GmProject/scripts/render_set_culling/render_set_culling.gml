@@ -1,12 +1,16 @@
-/// render_set_culling(enable)
-/// @arg enable
-
-function render_set_culling(enable)
+function render_set_culling(enabled, front = false)
 {
-	var mode = (enable ? cull_counterclockwise : cull_noculling);
-	
-	if (mode = gpu_get_cullmode())
-		return 0
-	
-	gpu_set_cullmode(mode)
+	var mode = (enabled ? cull_counterclockwise : cull_noculling);
+	if (enabled)
+	{
+		if (mode != gpu_get_cullmode())
+			gpu_set_cullmode(mode)
+		gpu_set_cull_frontface(front)
+	}
+	else
+	{
+		gpu_set_cull_frontface(false)
+		if (mode != gpu_get_cullmode())
+			gpu_set_cullmode(mode)
+	}
 }

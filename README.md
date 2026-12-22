@@ -2,8 +2,9 @@
 
 A fork of **Mine-imator Simply Upscaled Build (MISU)** with extra animation tools.
 
-**Download:** grab `Mine-imator-KURG-v1.7.1-Windows-x64.zip` from the [latest release](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/latest).
-Once installed, the app checks this page for new versions and offers a one-click update.
+**This branch is v1.8, a pre-release on Mine-imator 2.1 Pre-release 1.** The recommended version is still [v1.7.1](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/latest), and its source is on the [main branch](https://github.com/KurgEpiercer/Mine-imator-KURG/tree/main).
+
+**Download:** grab `Mine-imator-KURG-v1.8-Windows-x64.zip` from the [v1.8 page](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/tag/v1.8). Read the notes there first, and back up your projects.
 
 ## What KURG adds
 
@@ -16,19 +17,24 @@ Once installed, the app checks this page for new versions and offers a one-click
 - [Onion skinning](ONION-SKIN.md) and [live motion trails](MOTION-TRAILS.md)
 - [Smear frames](SMEAR-FRAMES.md)
 - [Parent switching](PARENT-SWITCH.md)
-- [Global and Local transform controls](TRANSFORM-SPACE.md)
 - [Mirror and keyframe highlights](MIRROR.md)
+- Camera outline effect
+- App frame rate limit setting
 - Disable bend (per character and in Preferences)
 - Automatic updates
 
 ## Credits
 
 - **Mine-imator** by **David Andrei** ([stuffbydavid.com](https://www.stuffbydavid.com), [mineimator.com](https://www.mineimator.com)).
-  Source: [stuffbydavid/Mine-imator](https://github.com/stuffbydavid/Mine-imator), MIT license.
+  Source: [stuffbydavid/Mine-imator](https://github.com/stuffbydavid/Mine-imator).
 - **Mine-imator Simply Upscaled Build (MISU)** by **YogaindoCR**:
   [YogaindoCR/Mine-imator-2.0.2-Simply-Upscaled-Build](https://github.com/YogaindoCR/Mine-imator-2.0.2-Simply-Upscaled-Build).
   Their original README is kept in [MISU-README.md](MISU-README.md).
 - Minecraft graphics belong to Mojang AB. This project is not affiliated with Mojang or Microsoft.
-- KURG features by **KurgEpiercer**.
+- KURG features by **KurgEpiercer**, made with AI help.
 
-See [Installer/Windows/license.txt](Installer/Windows/license.txt) for the Mine-imator license terms.
+## Licence
+
+Mine-imator 2.1 has no licence file yet. In October 2026 [David Andrei wrote](https://github.com/stuffbydavid/Mine-imator/issues/72#issuecomment-6297706623) that the Mine-imator code is under MIT, so [the MIT text](LICENSES/Mine-imator-MIT.txt) from an earlier version is included. MISU's README says the 2.1 licence has changed. If different terms are published, this branch will follow them.
+
+Other components keep their own licences, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

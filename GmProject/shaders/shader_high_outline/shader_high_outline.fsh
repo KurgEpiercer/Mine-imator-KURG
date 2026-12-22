@@ -1,174 +1,156 @@
-#define SAMPLES 16
+// KURG: edge outline from scene depth and normals
+
+#define OUTLINE_SAMPLES 16
+#define INVERSE_STEPS 16
+#define HDR_LIMIT 16.0
 
 varying vec2 vTexCoord;
 
 uniform sampler2D uDepthBuffer;
 uniform sampler2D uNormalBuffer;
-uniform sampler2D uEmissiveBuffer;
 
-uniform float uNormalBufferScale;
 uniform float uNear;
 uniform float uFar;
+uniform vec2 uScreenSize;
 
-uniform mat4 uProjMatrixInv;
+uniform int uTonemapper;
+uniform float uExposure;
+uniform float uGamma;
 
 uniform float uRadius;
 uniform float uPower;
-uniform float uThresholdDepth;
-uniform float uThresholdDepthFade;
-uniform float uThresholdNormal;
-uniform float uThresholdNormalFade;
-uniform bool uOutlineNormal;
 uniform vec4 uColor;
-uniform vec2 uScreenSize;
-uniform int uBlendMode;
+uniform vec2 uOutlineDepth; // Threshold, fade
+uniform vec2 uOutlineNormal; // Threshold, fade
+uniform int uOutlineNormalEnabled;
+uniform int uOutlineBlendMode;
 
-// Helper functions from SSAO
-float unpackValue(vec4 c) {
-    return dot(c.rgb, vec3(1.0, 0.003921569, 0.00001538));
-}
+#pragma shady: inline(common_util.DEPTH_BUFFER_LIB)
+#pragma shady: inline(common_util.NORMAL_BUFFER_LIB)
+#pragma shady: inline(common_color.TONEMAP_LIB)
 
-float unpackDepth32(vec4 enc)
+// Transform linear depth to exponential depth
+float transformDepth(float depth)
 {
-    return dot(enc, vec4(
-        1.0,
-        1.0/255.0,
-        1.0/65025.0,
-        1.0/16581375.0
-    ));
+	return (uFar - (uNear * uFar) / (depth * (uFar - uNear) + uNear)) / (uFar - uNear);
 }
 
-vec3 unpackNormal(vec4 c) {
-    return (c.rgb / uNormalBufferScale) * 2.0 - 1.0;
+float getEdge()
+{
+	float centerDepth = readDepth(vTexCoord);
+	float centerDepthExp = transformDepth(centerDepth);
+	vec4 centerNormalData = texture2D(uNormalBuffer, vTexCoord);
+	vec3 centerNormal = unpackNormal(centerNormalData);
+	
+	// Radius is relative to the image height
+	vec2 radius = vec2(uScreenSize.y / uScreenSize.x, 1.0) * uRadius * 0.001;
+	
+	float edgeDepth = 0.0;
+	float edgeNormal = 0.0;
+	
+	for (int i = 0; i < OUTLINE_SAMPLES; i++)
+	{
+		float angle = float(i) * 6.28318531 / float(OUTLINE_SAMPLES);
+		vec2 coord = vTexCoord + vec2(cos(angle), sin(angle)) * radius;
+		
+		float depthDiff = abs(transformDepth(readDepth(coord)) - centerDepthExp);
+		edgeDepth += smoothstep(uOutlineDepth.x, uOutlineDepth.x + max(uOutlineDepth.y, 0.000001), depthDiff);
+		
+		if (uOutlineNormalEnabled > 0)
+		{
+			float normalDiff = 1.0 - dot(unpackNormal(texture2D(uNormalBuffer, coord)), centerNormal);
+			edgeNormal += smoothstep(uOutlineNormal.x, uOutlineNormal.x + max(uOutlineNormal.y, 0.000001), normalDiff);
+		}
+	}
+	
+	float edge = clamp((edgeDepth + edgeNormal) / float(OUTLINE_SAMPLES) * uPower, 0.0, 1.0);
+	
+	// Hide on emissive surfaces and close to the camera
+	edge *= 1.0 - clamp(centerNormalData.a, 0.0, 1.0);
+	edge *= smoothstep(0.5, 1.0, transformDepth(centerDepth * 0.225));
+	
+	return edge;
 }
 
-float transformDepth(float depth) {
-    return (uFar - (uNear * uFar) / (depth * (uFar - uNear) + uNear)) / (uFar - uNear);
+vec3 getDisplayColor(vec3 color)
+{
+	return clamp(applyToneMapper(color, uTonemapper, uExposure, uGamma), 0.0, 1.0);
 }
 
-vec3 posFromBuffer(vec2 coord, float depth) {
-    vec4 pos = uProjMatrixInv * vec4(coord.x * 2.0 - 1.0, 1.0 - coord.y * 2.0, transformDepth(depth), 1.0);
-    return pos.xyz / pos.w;
+// Exact inverse of mapACES. Negative channels are kept, they are colors outside the scene gamut which map back correctly
+vec3 inverseACES(vec3 color)
+{
+	color = vec3(
+		color.r * 0.643038 + color.g * 0.311187 + color.b * 0.045775,
+		color.r * 0.059269 + color.g * 0.931436 + color.b * 0.009295,
+		color.r * 0.005962 + color.g * 0.063929 + color.b * 0.930118
+	);
+
+	vec3 a = 1.0 - 0.983729 * color;
+	vec3 b = 0.0245786 - 0.4329510 * color;
+	vec3 c = -(0.000090537 + 0.238081 * color);
+	color = (-b + sqrt(b * b - 4.0 * a * c)) / (2.0 * a);
+
+	return vec3(
+		color.r *  1.764741 + color.g * -0.675778 + color.b * -0.088963,
+		color.r * -0.147028 + color.g *  1.160252 + color.b * -0.013224,
+		color.r * -0.036337 + color.g * -0.162436 + color.b *  1.198773
+	);
+}
+
+// Find the scene color which the tonemapper turns into the display color
+vec3 getSceneColor(vec3 display, vec3 baseColor)
+{
+	vec3 goal = pow(display, vec3(uGamma));
+
+	if (uTonemapper == 0)
+		return goal / max(uExposure, 0.0001);
+
+	if (uTonemapper == 2)
+		return inverseACES(goal) / max(uExposure, 0.0001);
+
+	// shortcut: a search per channel, up to a few shades off in PBR Neutral and AgX which mix channels, add exact inverses if it shows
+	vec3 limit = max(baseColor, vec3(HDR_LIMIT));
+	vec3 color = max(baseColor, vec3(0.00001));
+
+	for (int i = 0; i < INVERSE_STEPS; i++)
+	{
+		vec3 current = pow(getDisplayColor(color), vec3(uGamma));
+		color = clamp(color * pow((goal + 0.0001) / (current + 0.0001), vec3(0.6)), vec3(0.000001), limit);
+	}
+
+	return color;
 }
 
 void main()
 {
-	// Base Color
 	vec4 baseColor = texture2D(gm_BaseTexture, vTexCoord);
-	float edge;
-	float centerDepth = unpackDepth32(texture2D(uDepthBuffer, vTexCoord));
+	float edge = getEdge();
 	
-    // Skip background
-    if (centerDepth != 0.0)
+	if (edge <= 0.0)
 	{
-	    // Base data
-	    vec3 centerNormal = unpackNormal(texture2D(uNormalBuffer, vTexCoord));
-
-	    // Edge accumulation
-	    float edgeDepth = 0.0;
-	    float edgeNormal = 0.0;
-	    float sampleCount = 0.0;
-	
-		// Texel Normalized on Height
-		vec2 texel = 1.0 / (uScreenSize / uScreenSize.y);
-
-	    // Sample offsets for edge detection
-	    vec2 offsets[16];
-		offsets[0]  = vec2( 1.0,  0.0);
-		offsets[1]  = vec2( 0.923,  0.382);
-		offsets[2]  = vec2( 0.707,  0.707);
-		offsets[3]  = vec2( 0.382,  0.923);
-		offsets[4]  = vec2( 0.0,  1.0);
-		offsets[5]  = vec2(-0.382,  0.923);
-		offsets[6]  = vec2(-0.707,  0.707);
-		offsets[7]  = vec2(-0.923,  0.382);
-		offsets[8]  = vec2(-1.0,  0.0);
-		offsets[9]  = vec2(-0.923, -0.382);
-		offsets[10] = vec2(-0.707, -0.707);
-		offsets[11] = vec2(-0.382, -0.923);
-		offsets[12] = vec2( 0.0, -1.0);
-		offsets[13] = vec2( 0.382, -0.923);
-		offsets[14] = vec2( 0.707, -0.707);
-		offsets[15] = vec2( 0.923, -0.382);
-
-	    for (int i = 0; i < 16; i++)
-	    {
-	        vec2 uv = vTexCoord + offsets[i] * 0.001 * uRadius * texel;
-
-	        float d = transformDepth(unpackDepth32(texture2D(uDepthBuffer, uv)));
-			float centerD = transformDepth(centerDepth);
-			vec3 n = unpackNormal(texture2D(uNormalBuffer, uv));
-			float depthDiff = abs(d - centerD);
-	        float normalDiff = 1.0 - dot(n, centerNormal);
-
-	        // Accumulate both depth and normal contrast
-	        edgeDepth += smoothstep(uThresholdDepth, uThresholdDepth + uThresholdDepthFade, depthDiff); //threshold + falloff
-	        if (uOutlineNormal)
-				edgeNormal += smoothstep(uThresholdNormal, uThresholdNormal + uThresholdNormalFade, normalDiff);
-        
-			sampleCount += 1.0;
-	    }
-
-	    // Normalize
-	    edgeDepth /= sampleCount;
-		if (uOutlineNormal)
-			edgeNormal /= sampleCount;
-
-	    // Combined edge intensity
-	    edge = clamp((edgeDepth + edgeNormal) * uPower, 0.0, 1.0);
-	
-	    // Apply emissive/mask influence (reuse from SSAO)
-	    float emissive = unpackDepth32(texture2D(uEmissiveBuffer, vTexCoord)) * 255.0;
-	    float strength = 1.0 - clamp(emissive, 0.0, 1.0);
-
-	    edge *= strength;
-	
-		// Fade on distance
-		float distFade = smoothstep(uNear, uFar, centerDepth) / uFar;
-	    edge *= (1.0 - distFade);
-		
-		// Fade when close to camera Fix
-		float linearDepth = transformDepth(centerDepth * 0.225);
-		float fadeNear = smoothstep(0.5, 1.0, linearDepth);
-		edge *= fadeNear;
-	} else {
-		edge = 0.0;
+		gl_FragColor = baseColor;
+		return;
 	}
-	vec3 screenColor;
+	
+	// Blend in display colors, like when the outline was applied after tonemapping
+	vec3 display = getDisplayColor(baseColor.rgb);
 	vec3 blend = uColor.rgb;
+	vec3 result = blend;
+	
+	if (uOutlineBlendMode == 1) // Add
+		result = display + blend * edge;
+	else if (uOutlineBlendMode == 2) // Screen
+		result = 1.0 - (1.0 - display) * (1.0 - blend);
+	else if (uOutlineBlendMode == 3) // Multiply
+		result = display * blend;
+	else if (uOutlineBlendMode == 4) // Overlay
+		result = mix(2.0 * display * blend, 1.0 - 2.0 * (1.0 - display) * (1.0 - blend), step(0.5, display));
+	
+	result = mix(display, result, edge);
+	
+	// Near-white is capped, no scene color reaches it in some tonemappers
+	result = clamp(result, vec3(0.0), max(display, vec3(0.97)));
 
-	// NORMAL
-	if (uBlendMode == 0) {
-	    screenColor = blend;
-	}
-
-	// ADDITION
-	if (uBlendMode == 1) {
-	    screenColor = baseColor.rgb + mix(vec3(0.0), blend, edge);
-	}
-
-	// SCREEN
-	if (uBlendMode == 2) {
-	    screenColor = 1.0 - (1.0 - baseColor.rgb) * (1.0 - blend);
-	}
-
-	// MULTIPLY
-	if (uBlendMode == 3) {
-	    screenColor = baseColor.rgb * blend;
-	}
-
-	// OVERLAY
-	if (uBlendMode == 4) {
-	    screenColor = mix(
-	        2.0 * baseColor.rgb * blend,
-	        1.0 - 2.0 * (1.0 - baseColor.rgb) * (1.0 - blend),
-	        step(0.5, baseColor.rgb)
-	    );
-	}
-
-	// FINAL MIX WITH EDGE
-	vec3 finalColor = mix(baseColor.rgb, screenColor, edge);
-
-    // Final toon outline color
-    gl_FragColor = vec4(finalColor, baseColor.a);
+	gl_FragColor = vec4(getSceneColor(result, baseColor.rgb), baseColor.a);
 }

@@ -1,10 +1,12 @@
 {
-  "resourceType": "GMShader",
-  "resourceVersion": "1.0",
-  "name": "shader_high_outline",
-  "type": 1,
-  "parent": {
-    "name": "Ambient occlusion",
-    "path": "folders/Shaders/High quality/Ambient occlusion.yy",
+  "$GMShader":"",
+  "%Name":"shader_high_outline",
+  "name":"shader_high_outline",
+  "parent":{
+    "name":"Effects",
+    "path":"folders/Shaders/Effects.yy",
   },
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
 }

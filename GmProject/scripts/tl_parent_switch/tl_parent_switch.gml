@@ -9,7 +9,7 @@
 function tl_parent_switch_target_matrix(target)
 {
 	var m = array_copy_1d(target.matrix);
-	if (target.type = e_tl_type.BODYPART && target.model_part != null && target.model_part.bend_part != null)
+	if (target.type = e_tl_type.MODEL_PART && target.model_part != null && target.model_part.bend_part != null)
 	{
 		var bend = vec3(target.value_inherit[e_value.BEND_ANGLE_X], target.value_inherit[e_value.BEND_ANGLE_Y], target.value_inherit[e_value.BEND_ANGLE_Z]);
 		m = matrix_multiply(model_part_get_bend_matrix(target.model_part, bend, point3D(0, 0, 0)), m)
@@ -35,7 +35,7 @@ function tl_parent_switch_parent_matrix(tl, target)
 	else
 		m = array_copy_1d(par.matrix)
 
-	if (par.type = e_tl_type.BODYPART && tl.lock_bend && par.model_part != null && par.model_part.bend_part != null)
+	if (par.type = e_tl_type.MODEL_PART && tl.lock_bend && par.model_part != null && par.model_part.bend_part != null)
 	{
 		var bend = vec3(par.value_inherit[e_value.BEND_ANGLE_X], par.value_inherit[e_value.BEND_ANGLE_Y], par.value_inherit[e_value.BEND_ANGLE_Z]);
 		m = matrix_multiply(model_part_get_bend_matrix(par.model_part, bend, point3D(0, 0, 0)), m)
@@ -48,7 +48,7 @@ function tl_parent_switch_parent_matrix(tl, target)
 function tl_parent_switch_allowed(tl)
 {
 	return (tl != null && instance_exists(tl) && tl.value_type[e_value_type.TRANSFORM_POS] &&
-			tl.type != e_tl_type.BODYPART && tl.type != e_tl_type.PATH_POINT && tl.part_of = null)
+			tl.type != e_tl_type.MODEL_PART && tl.type != e_tl_type.PATH_POINT && tl.part_of = null)
 }
 
 /// tl_parent_switch_valid_target(timeline, target)
@@ -94,6 +94,6 @@ function tl_parent_switch_local(world, parentmat)
 		unscaled[4 * i + 1] /= max(sy, 0.000001)
 		unscaled[4 * i + 2] /= max(sz, 0.000001)
 	}
-	var rot = matrix_rotation(unscaled);
+	var rot = matrix_rotation_global(unscaled);
 	return [local[MAT_X], local[MAT_Y], local[MAT_Z], rot[X], rot[Y], rot[Z], sx, sy, sz]
 }

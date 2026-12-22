@@ -1,5 +1,3 @@
-/// tl_value_set_done()
-
 function tl_value_set_done()
 {
 	if (app.ik_pose_editing)
@@ -11,15 +9,13 @@ function tl_value_set_done()
 	{
 		tl_update_matrix()
 		
-		// Record keyframes functionality
-		if (timeline_record_keyframes)
+		// Record keyframes, advance the marker and key the selected timelines
+		if (timeline_record_keyframes && !timeline_playing)
 		{
-			timeline_playing = true
-			if (timeline_record_time_reset && timeline_record_time_last = timeline_marker)
-			{
-				timeline_playing_start_time = current_time
-				timeline_record_time_reset = false
-			}
+			timeline_marker = max(0, timeline_marker + timeline_record_keyframes_frames)
+			timeline_marker_previous = timeline_marker - timeline_record_keyframes_frames
+			action_tl_keyframes_create()
+			app_update_tl_edit()
 		}
 	}
 }

@@ -61,7 +61,7 @@ namespace CppProject
 		require(!VarGetBool(tl_value_interpolate(Scope<obj_timeline>((obj_timeline*)nullptr),e_value_SMEAR_ACTIVE,.5,false,true,true)));
 		// Exercise the real native batch evaluator and rollback without project or GPU resources.
 		app scene;
-		const auto members=Object::memberMap.value(scene.subAssetId);
+		const auto members=Object::memberMap.value(scene.subAssetId).members;
 		for(auto it=members.cbegin();it!=members.cend();++it) {
 			char* address=reinterpret_cast<char*>(&scene)+it->memoryOffset;
 			if(address==reinterpret_cast<char*>(&scene.id)||address==reinterpret_cast<char*>(&scene.assetId)||address==reinterpret_cast<char*>(&scene.subAssetId)) continue;
@@ -73,15 +73,13 @@ namespace CppProject
 		}
 		scene.project_timeline_list=ds_list_create();
 		scene.timeline_marker=17;
-		scene.setting_viewport_optimization=true;
 		scene.editor_pose_sampling=false;
 		scene.project_ik_part_array=ArrType::From({123});
 		ArrType batch=editor_pose_capture_batch(ArrType::From({8,9}),scene.id);
 		require(batch.Size()==2);
 		require(batch.Value(0).ToArr().Size()==0 && batch.Value(1).ToArr().Size()==0);
 		require(scene.timeline_marker==17);
-		require(VarGetBool(scene.setting_viewport_optimization));
-		require(!VarGetBool(scene.editor_pose_sampling));
+		require(!bool(scene.editor_pose_sampling));
 		require(scene.project_ik_part_array.ToArr().Value(0)==123);
 		require(scene.animation_layers_depth==0);
 		ds_list_destroy(scene.project_timeline_list);

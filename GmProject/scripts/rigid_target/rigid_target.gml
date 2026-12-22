@@ -1,6 +1,6 @@
 function rigid_target_available(track)
 {
-	return (instance_exists(track) && track.type = e_tl_type.BODYPART && track.model_part != null &&
+	return (instance_exists(track) && track.type = e_tl_type.MODEL_PART && track.model_part != null &&
 		track.value[e_value.LOOK_AT_TARGET] = null && track.value[e_value.ROT_TARGET] = null && track.value[e_value.IK_TARGET] = null)
 }
 
@@ -41,7 +41,7 @@ function rigid_target_offset(world, origin, endpoint)
 
 function look_at_rotation_blend(current, desired, blend)
 {
-	var rotation = view_transform_rotation_near(current, matrix_rotation(current));
+	var rotation = view_transform_rotation_near(current, matrix_rotation_global(current));
 	var target_rotation = view_transform_rotation_near(desired, rotation);
 	return point_lerp(rotation, target_rotation, blend)
 }
@@ -175,19 +175,19 @@ function action_rigid_target_select()
 function tab_rigid_target()
 {
 	tab_rigid_body()
-	if (tl_edit.type != e_tl_type.BODYPART || tl_edit.model_part = null)
+	if (tl_edit.type != e_tl_type.MODEL_PART || tl_edit.model_part = null)
 		return 0
 	tab_control(32)
 	if (ik_pose_handle(tl_edit) != null)
-		draw_button_label("ikposeselect", dx, dy, dw, null, e_button.SECONDARY, action_ik_pose_select)
+		draw_button_label("ikposeselect", dx, dy, dw, null, e_button.NORMAL, action_ik_pose_select)
 	else if (instance_exists(tl_edit.value[e_value.LOOK_AT_TARGET]))
-		draw_button_label("rigidtargetselect", dx, dy, dw, null, e_button.SECONDARY, action_rigid_target_select)
+		draw_button_label("rigidtargetselect", dx, dy, dw, null, e_button.NORMAL, action_rigid_target_select)
 	else
 	{
-		draw_button_label("ikposecreate", dx, dy, dw, null, e_button.PRIMARY, action_ik_pose_create, e_anchor.LEFT, !ik_pose_available(tl_edit) || timeline_playing)
+		draw_button_label("ikposecreate", dx, dy, dw, null, e_button.FILLED, action_ik_pose_create, e_anchor.LEFT, !ik_pose_available(tl_edit) || timeline_playing)
 		tab_next()
 		tab_control(32)
-		draw_button_label("rigidtargetcreate", dx, dy, dw, null, e_button.SECONDARY, action_rigid_target_add, e_anchor.LEFT, !rigid_target_available(tl_edit) || timeline_playing)
+		draw_button_label("rigidtargetcreate", dx, dy, dw, null, e_button.NORMAL, action_rigid_target_add, e_anchor.LEFT, !rigid_target_available(tl_edit) || timeline_playing)
 	}
 	tab_next()
 }

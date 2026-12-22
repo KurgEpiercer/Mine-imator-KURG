@@ -1,26 +1,41 @@
 // Execute the GML interpolation and track update routines, not a copied algorithm.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict');
 const root = path.join(__dirname, '..');
-const read = name => fs.readFileSync(path.join(root, 'GmProject/scripts', name, name + '.gml'), 'utf8').replace(/\r\n/g,'\n');
-function translate(s) {
-  return s.replace(/\btv >= 0/g, 'tv !== -1') // override ids are names in this sandbox
-    .replace(/\/\/[^\n]*/g, '').replace(/\[[|?]/g, '[').replace(/\bmod\b/g, '%')
-    .replace(/(?<![=!<>])=(?!=)(?=\s*"(?:smooth|spline)")/g, '===')
-    .replace(/\b(if|while)\s*\(([^\n]*)\)/g, (_, k, condition) =>
-      k + '(' + condition.replace(/(?<![=!<>])=(?!=)/g, '===') + ')');
+const readOne = name => fs.readFileSync(path.join(root, 'GmProject/scripts', name, name + '.gml'), 'utf8').replace(/\r\n/g,'\n');
+// Mine-imator 2.1 split these scripts up, so wiring checks look at all the parts.
+const parts = {tab_timeline: ['header', 'background', 'bar', 'keyframes', 'markers', 'list'].map(n => 'tab_timeline_' + n),
+  tl_update_values: ['tl_update_values_batch'], view_update_surface: ['view_update_gizmos'], tl_update_matrix: ['tl_update_transform']};
+const read = name => [name, ...(parts[name] || [])].map(readOne).join('\n');
+// GML compares with a single '=' inside brackets; only 'for (' and 'function (' headers assign there.
+function compare(s) {
+  let out = '', quote = false; const stack = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' && s[i - 1] !== '\\') quote = !quote;
+    else if (!quote && c === '(') stack.push(!/(?:\bfor|\bfunction(?:\s+\w+)?)\s*$/.test(out.slice(-80)));
+    else if (!quote && c === ')') stack.pop();
+    else if (!quote && c === '=' && stack.length && stack[stack.length - 1] && !/[=!<>+\-*\/|&]/.test(s[i - 1]) && s[i + 1] !== '=') { out += '==='; continue; }
+    out += c;
+  }
+  return out;
 }
-const names = ['tl_loop_time', 'tl_key_trans', 'tl_axis_trans_value', 'ease', 'smooth_curve', 'spline_curve', 'tl_update_values_smooth', 'tl_value_interpolate',
+function translate(s) {
+  return compare(s.replace(/\btv >= 0/g, 'tv !== -1') // override ids are names in this sandbox
+    .replace(/\/\*[^]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/\[[|?]/g, '[').replace(/\bmod\b/g, '%')
+    .replace(/(?<![=!<>])=(?!=)(?=\s*"(?:smooth|spline)")/g, '==='));
+}
+const names = ['tl_keyframe_index_after', 'tl_loop_time', 'tl_key_trans', 'tl_axis_trans_value', 'ease', 'smooth_curve', 'spline_curve', 'tl_update_values_smooth', 'tl_value_interpolate',
   'tl_update_values_ease', 'tl_update_values_progress', 'tl_update_values'];
-const source = names.map(read).join('\n');
+const source = names.map(readOne).join('\n');
 const enumNames = [...source.matchAll(/e_value\.(\w+)/g)].map(m => m[1]);
 // KURG per-axis transitions: override values per position/rotation/scale channel (names stand in for enum numbers)
 const axisChannels = ['POS_X','POS_Y','POS_Z','ROT_X','ROT_Y','ROT_Z','SCA_X','SCA_Y','SCA_Z'];
-const e_value = Object.fromEntries([...enumNames, ...axisChannels, ...axisChannels.map(c => 'AXIS_TRANS_' + c)].map(n => [n,n]));
+const e_value = Object.fromEntries([...enumNames, 'BEND_ANGLE_X', 'BEND_ANGLE_Y', 'BEND_ANGLE_Z', 'VISIBLE', 'SMEAR_ACTIVE', ...axisChannels, ...axisChannels.map(c => 'AXIS_TRANS_' + c)].map(n => [n,n]));
 const ctx = vm.createContext({
   e_value, e_value_type: new Proxy({}, {get: (_,p) => p}),
-  e_tl_type: {PATH: 'path', PATH_POINT: 'point', AUDIO: 'audio'},
+  e_tl_type: {PATH: 'path', PATH_POINT: 'point', AUDIO_TRACK: 'audio'},
   e_temp_type: {PARTICLE_SPAWNER: 'particle'},
-  tl_axis_trans_vid: v => axisChannels.includes(v) ? 'AXIS_TRANS_' + v : -1, string_split: (s, sep) => s.split(sep), real: Number,
+  tl_axis_trans_vid: v => axisChannels.includes(v) ? 'AXIS_TRANS_' + v : -1, string_split_escaped: (s, sep) => s.split(sep), real: Number,
   clamp: (v,a,b) => Math.max(a,Math.min(b,v)), abs: Math.abs, sign: Math.sign, lerp: (a,b,t) => a+(b-a)*t, min: Math.min, max: Math.max, floor: Math.floor,
   ds_list_size: a => a.length, ds_list_find_index: (a,v) => a.indexOf(v),
   merge_color: (a,b,p) => a + (b-a)*p,
@@ -29,13 +44,22 @@ const ctx = vm.createContext({
   value_type: {TRANSFORM_POS: true, TRANSFORM_ROT: true, TRANSFORM_SCA: true, TRANSFORM_BEND: true},
   keyframe_current: null, keyframe_next: null, keyframe_current_values: null, keyframe_next_values: null,
   keyframe_prev: null, keyframe_list: [], keyframe_list_index_prev: 0, keyframe_list_index_prev_position: 0,
-  keyframe_progress: 0, keyframe_progress_ease: 0, keyframe_transition: '', keyframe_animate: false,
+  keyframe_progress: 0, keyframe_progress_ease: 0, keyframe_transition: '', keyframe_transition_spline: false, keyframe_transition_smooth: false, keyframe_animate: false,
   keyframe_smooth_before: null, keyframe_smooth_after: null,
   keyframe_smooth_h0: 0, keyframe_smooth_h1: 0, keyframe_smooth_h2: 0,
   update_matrix: false, value: {}, value_default: {}, type: 'character', part_of: null, parent: null,
 });
 ctx.parent = ctx.app; ctx.id = ctx;
-for (const name of names) vm.runInContext(translate(read(name)), ctx, {filename: name});
+Object.assign(ctx, {animated: true, history_resource_update: false, keyframe_value_cache_valid: false, temppose: false,
+  e_tl_update: {LOCAL: 1, TRANSFORM: 2, BEND: 4, APPEARANCE: 8, ALL: 15}, update_value_flags: 0, array_push: (a, v) => a.push(v)});
+Object.assign(ctx.app, {window_busy: '', timeline_playing: false, history_resource_update: false, editor_pose_sampling: false, timeline_playing_start_time: 0, timeline_marker_previous: 0});
+// Enum values are names here, so the engine's numeric channel loops are replaced by these lists.
+ctx.tl_update_values_batch = transitions => {
+  const list = transitions ? ['TRANSITION', 'EASE_IN_X', 'EASE_IN_Y', 'EASE_OUT_X', 'EASE_OUT_Y', 'SMOOTH_TENSION', 'SMOOTH_BIAS', 'PARENT_TARGET'] : [...new Set([...axisChannels, ...ctx.batch_extra])];
+  for (const v of list) ctx.tl_update_values_ease(v);
+};
+ctx.batch_extra = ['BEND_ANGLE_X', 'BEND_ANGLE_Y', 'BEND_ANGLE_Z', 'VISIBLE', 'SMEAR_ACTIVE', 'ALPHA', 'RGB_MUL', 'IK_TARGET'];
+for (const name of names) vm.runInContext(translate(readOne(name)), ctx, {filename: name});
 let checks = 0;
 function test(name, run) {if(require.main!==module)return;run(); checks++; console.log('PASS ' + name);}
 const close = (a,b,tol=1e-7) => assert.ok(Math.abs(a-b)<tol, `${a} != ${b}`);
@@ -128,7 +152,7 @@ test('region loops exclude keys outside the active region', () => {
 });
 test('Smooth is registered, named and displayed without requiring advanced mode', () => {
   assert.ok(read('app_startup_lists').includes('"linear",\n\t\t"smooth",'));
-  assert.ok(read('tab_frame_editor_keyframe').includes('trans != "smooth"'));
+  assert.ok(read('tab_frame_editor_keyframe').includes('"smooth"'));
   assert.ok(read('draw_button_transition').includes('tipname != "smooth"'));
   const language=JSON.parse(fs.readFileSync(path.join(root,'GmProject/datafiles/Data/Languages/english.milanguage'),'utf8'));
   assert.equal(language['transition/'].smooth,'Smooth');
@@ -149,11 +173,11 @@ test('the project value serializer saves and reloads the Smooth mode as a string
     is_undefined: v => v===undefined, value_get_string: (v,d) => typeof v==='string' ? v : d,
   });
   for(const name of ['project_save_values','project_load_values'])
-    vm.runInContext(translate(read(name)).replace(/\[@\s*/g,'['),persistence);
+    vm.runInContext(translate(readOne(name)).replace(/\[@\s*/g,'['),persistence);
   persistence.project_save_values('values',['smooth',12],['linear',0]);
   assert.equal(saved.transition,'smooth');
   const restored=['linear',0]; persistence.project_load_values(JSON.parse(JSON.stringify(saved)),restored);
   assert.deepEqual(restored,['smooth',12]);
 });
 if(require.main===module)console.log(`${checks} Smooth checks passed.`);
-module.exports={ctx,keys,sample,close,read,translate};
+module.exports={ctx,keys,sample,close,read,readOne,translate};

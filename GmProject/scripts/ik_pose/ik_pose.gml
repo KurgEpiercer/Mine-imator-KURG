@@ -63,7 +63,7 @@ function ik_pose_sync()
 		if (handle.ik_pose_owner = "")
 			continue
 		var limb = save_id_find(handle.ik_pose_owner);
-		if (!instance_exists(limb) || limb.type != e_tl_type.BODYPART || limb.model_part = null)
+		if (!instance_exists(limb) || limb.type != e_tl_type.MODEL_PART || limb.model_part = null)
 			continue
 		var hold = false;
 		if (mouse_left && instance_exists(limb.part_of) && instance_exists(app.ik_pose_session) && app.ik_pose_session.pose_position = round(timeline_marker))
@@ -229,10 +229,13 @@ function ik_pose_record(h, track, rotation)
 		return 0
 	var desired = vec3(0);
 	var changed = false;
+	// Shake is an extra rotation applied before the keyed one
+	if (!vec3_equals(track.modifier_shake_rot, vec3(0)))
+		rotation = view_transform_rotation_near(matrix_multiply(matrix_inverse(matrix_create(vec3(0), track.modifier_shake_rot, vec3(1))), matrix_create(vec3(0), rotation, vec3(1))), h.pose_base_effective[base])
 	for (var axis = 0; axis < 3; axis++)
 	{
 		var raw = h.pose_base_values[base][e_value.ROT_X + axis];
-		desired[axis] = raw + (rotation[axis] - track.modifier_shake_rot[axis] - h.pose_base_effective[base][axis]) / h.pose_base_influence[base]
+		desired[axis] = raw + (rotation[axis] - h.pose_base_effective[base][axis]) / h.pose_base_influence[base]
 		if (abs(desired[axis] - raw) > 0.0001)
 			changed = true
 	}
