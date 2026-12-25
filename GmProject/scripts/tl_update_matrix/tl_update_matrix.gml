@@ -133,9 +133,9 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 					{
 						shakepos = vec3(simplex1d_lib(shaketime + shakeoffset), simplex1d_lib(shaketime + shakeoffset + 1000), simplex1d_lib(shaketime + shakeoffset + 2000))
 						shakepos = vec3_mul(shakepos, shakestrength * value[e_value.MODIFIER_SHAKE_POSITION_POWER])
-						matrix[MAT_X] += shakepos[X]
-						matrix[MAT_Y] += shakepos[Y]
-						matrix[MAT_Z] += shakepos[Z]
+						matrix[MAT_X] += shakepos[X] * value[e_value.MODIFIER_SHAKE_POSITION_X]
+						matrix[MAT_Y] += shakepos[Y] * value[e_value.MODIFIER_SHAKE_POSITION_Y]
+						matrix[MAT_Z] += shakepos[Z] * value[e_value.MODIFIER_SHAKE_POSITION_Z]
 					}
 				
 					if (value[e_value.MODIFIER_SHAKE_ROTATION])

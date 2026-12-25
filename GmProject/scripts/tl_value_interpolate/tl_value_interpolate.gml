@@ -98,6 +98,9 @@ function tl_value_interpolate(valueid, p, valuestart, valueend, smooth = false)
 		case e_value.MODIFIER_SHAKE_ROTATION:
 		case e_value.MODIFIER_SHAKE_BEND:
 		case e_value.MODIFIER_SHAKE_OFFSET_AUTOMATIC:
+		case e_value.MODIFIER_SHAKE_POSITION_X:
+		case e_value.MODIFIER_SHAKE_POSITION_Y:
+		case e_value.MODIFIER_SHAKE_POSITION_Z:
 		case e_value.MODIFIER_FRAMESKIP:
 		case e_value.ATTRACTOR:
 		case e_value.CAM_SIZE_USE_PROJECT:

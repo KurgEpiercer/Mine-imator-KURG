@@ -55,7 +55,10 @@ function action_tl_duplicate()
 		// Duplicate selected timelines
 		if (contexttl = null || contextselected)
 		{
-			with (obj_timeline)
+			animation_layer_select_attached()
+			
+			// KURG: in timeline order. Creation order changes with undo, redo then gave the copies each other's save IDs
+			for (var i = 0; i < ds_list_size(project_timeline_list); i++) with (project_timeline_list[|i])
 			{
 				if (!selected || (part_of != null && !block_timeline) || copy != null || parent_is_selected)
 					continue
@@ -69,8 +72,10 @@ function action_tl_duplicate()
 		}
 		else
 		{
-			with (contexttl)
+			for (var i = 0; i < ds_list_size(project_timeline_list); i++) with (project_timeline_list[|i])
 			{
+				if (id != contexttl && !(animation_layer_root && animation_layer_target = contexttl.save_id && contexttl.part_of = null))
+					continue
 				if ((part_of != null && !block_timeline) || copy != null || parent_is_selected)
 					continue
 				
@@ -101,7 +106,7 @@ function action_tl_duplicate()
 		}
 		tl_deselect_all()
 		
-		with (obj_timeline)
+		for (var i = 0; i < ds_list_size(project_timeline_list); i++) with (project_timeline_list[|i])
 		{
 			with (root_copy)
 			{

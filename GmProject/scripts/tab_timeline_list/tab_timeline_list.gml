@@ -86,6 +86,11 @@ function tab_timeline_list(listx, listy, listw, listh, tlx, tly, tlw, tlh, bary,
 		
 		itemmaxw = (indent * tl.indent_level) + 32
 		
+		// Tint animation layers
+		var islayer = (tl.animation_layer_root || tl.animation_layer_target != "");
+		if (islayer)
+			draw_box(content_x, itemy, listw, itemh, false, animation_layer_color(), .18)
+		
 		// Hovering
 		if (itemhover)
 			mouse_cursor = cr_handpoint
@@ -276,8 +281,8 @@ function tab_timeline_list(listx, listy, listw, listh, tlx, tly, tlw, tlh, bary,
 			{
 				if (tl.color_tag = null)
 				{
-					iconcolor = c_text_tertiary
-					iconalpha = a_text_tertiary
+					iconcolor = islayer ? animation_layer_color() : c_text_tertiary
+					iconalpha = islayer ? 1 : a_text_tertiary
 				}
 				else
 				{
@@ -377,6 +382,11 @@ function tab_timeline_list(listx, listy, listw, listh, tlx, tly, tlw, tlh, bary,
 				{
 					namecolor = c_text_main
 					namealpha = a_text_main
+				}
+				if (islayer && tl.color_tag = null)
+				{
+					namecolor = animation_layer_color()
+					namealpha = 1
 				}
 				backalpha = .25
 			}

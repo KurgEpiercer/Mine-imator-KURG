@@ -4,8 +4,16 @@
 
 function tl_update_list(root = true, tllevel = -1, collapsed = false)
 {
+	var rowparent, rowextend, rowcolor, rowclose;
+	rowparent = app.tree_update_parent_filter
+	rowextend = app.tree_update_extend
+	rowcolor = app.tree_update_color
+	rowclose = app.tree_close_parent
+	
 	if (root)
 	{
+		animation_layer_rows_update()
+		
 		for (var t = 0; t < ds_list_size(tree_list); t++)
 			with (tree_list[|t])
 				tl_update_child_is_animated()
@@ -76,8 +84,28 @@ function tl_update_list(root = true, tllevel = -1, collapsed = false)
 	extend = app.tree_update_extend
 	color = app.tree_update_color
 	
+	// Layer rows go directly below their target, above its children and at the same level
+	if (!root && array_length(animation_layer_rows) > 0)
+	{
+		var close = app.tree_close_parent;
+		for (var r = 0; r < array_length(animation_layer_rows); r++)
+		{
+			app.tree_update_parent_filter = rowparent
+			app.tree_update_extend = rowextend
+			app.tree_update_color = rowcolor
+			app.tree_close_parent = rowclose
+			
+			with (animation_layer_rows[r])
+				tl_update_list(false, other.level, collapsed)
+		}
+		app.tree_close_parent = close
+	}
+	
 	for (var t = 0; t < ds_list_size(tree_list); t++)
 	{
+		if (tree_list[|t].animation_layer_attached)
+			continue
+		
 		app.tree_update_parent_filter = update
 		app.tree_update_extend = extend
 		app.tree_update_color = color

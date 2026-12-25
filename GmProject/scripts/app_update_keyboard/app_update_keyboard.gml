@@ -160,7 +160,13 @@ function app_update_keyboard()
 			action_tl_keyframes_paste(timeline_marker, true)
 
 		if (keybinds[e_keybind.KEYFRAMES_DELETE].pressed)
-			action_tl_keyframes_remove()
+		{
+			// Without selected keyframes, the key deletes selected animation layers
+			if (animation_layer_only_selected())
+				action_tl_remove()
+			else
+				action_tl_keyframes_remove()
+		}
 		
 		if (keybinds[e_keybind.KEYFRAMES_SCALE].pressed)
 			action_tl_keyframes_scale_start()

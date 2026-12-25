@@ -11,7 +11,7 @@ function animation_layers_begin()
 		var track = app.project_timeline_list[|i];
 		if (track.animation_layer_target = "" || track.hide || !track.value[e_value.VISIBLE] || ds_list_size(track.keyframe_list) = 0)
 			continue
-		var layer = track.parent;
+		var layer = track.animation_layer_root ? track : track.parent;
 		if (!instance_exists(layer) || !layer.animation_layer_root || layer.hide || !layer.value[e_value.VISIBLE])
 			continue
 		var target = animation_layer_get_target(track);

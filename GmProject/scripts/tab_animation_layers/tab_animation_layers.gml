@@ -20,7 +20,7 @@ function tab_animation_layers()
 			tab_next()
 		}
 	}
-	else
+	if (!layer.animation_layer_root || layer.animation_layer_target != "")
 	{
 		tab_control(32)
 		draw_button_label("layernew", dx, dy, dw, icons.FOLDER_ADD, e_button.NORMAL, action_animation_layer_add, e_anchor.LEFT, timeline_playing)

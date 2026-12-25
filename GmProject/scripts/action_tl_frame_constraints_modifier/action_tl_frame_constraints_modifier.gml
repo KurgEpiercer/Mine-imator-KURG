@@ -30,6 +30,7 @@ function action_tl_frame_modifier_frameskip(value) { tl_value_set_start(action_t
 function action_tl_frame_modifier_frameskip_value(value, add) { tl_value_set_start(action_tl_frame_modifier_frameskip_value, true); tl_value_set(e_value.MODIFIER_FRAMESKIP_VALUE, value, add); tl_value_set_done() }
 function action_tl_frame_modifier_shake(value) { tl_value_set_start(action_tl_frame_modifier_shake, false); tl_value_set(e_value.MODIFIER_SHAKE, value, false); tl_value_set_done() }
 function action_tl_frame_modifier_shake_position(value) { tl_value_set_start(action_tl_frame_modifier_shake_position, false); tl_value_set(e_value.MODIFIER_SHAKE_POSITION, value, false); tl_value_set_done() }
+function action_tl_frame_modifier_shake_position_axis(value) { tl_value_set_start(action_tl_frame_modifier_shake_position_axis, false); tl_value_set(e_value.MODIFIER_SHAKE_POSITION_X + axis_edit, value, false); tl_value_set_done() }
 function action_tl_frame_modifier_shake_rotation(value) { tl_value_set_start(action_tl_frame_modifier_shake_rotation, false); tl_value_set(e_value.MODIFIER_SHAKE_ROTATION, value, false); tl_value_set_done() }
 function action_tl_frame_modifier_shake_bend(value) { tl_value_set_start(action_tl_frame_modifier_shake_bend, false); tl_value_set(e_value.MODIFIER_SHAKE_BEND, value, false); tl_value_set_done() }
 function action_tl_frame_modifier_shake_speed(value, add) { tl_value_set_start(action_tl_frame_modifier_shake_speed, true); tl_value_set(e_value.MODIFIER_SHAKE_SPEED, value, add); tl_value_set_done() }

@@ -30,7 +30,7 @@ function view_transform_pose(track)
 		var item = app.project_timeline_list[|i];
 		if (item.animation_layer_target != target.save_id || item.hide || !item.value[e_value.VISIBLE] || (ds_list_size(item.keyframe_list) = 0 && item != track))
 			continue
-		var layer = item.parent;
+		var layer = item.animation_layer_root ? item : item.parent;
 		if (!instance_exists(layer) || !layer.animation_layer_root || layer.hide || !layer.value[e_value.VISIBLE])
 			continue
 		var weight = clamp(layer.value[e_value.ALPHA], 0, 1);

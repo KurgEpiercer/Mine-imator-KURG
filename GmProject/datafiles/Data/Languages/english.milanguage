@@ -5533,6 +5533,8 @@
 			"shake": "Shake",
 			"shaketip": "Add a randomized noise value",
 			"shakeposition": "Position",
+			"shakepositionaxis": "Position axes",
+			"shakepositionaxistip": "World directions the position shake moves in",
 			"shakerotation": "Rotation",
 			"shakebend": "Bend",
 			"shakeposition_power": "Position Power",

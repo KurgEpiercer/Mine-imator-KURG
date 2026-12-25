@@ -128,6 +128,11 @@ function project_load_find_save_ids(isproject = false)
 			ik_pose_owner = value_get_string(save_id_map[?ik_pose_owner], ik_pose_owner)
 		
 		temp = save_id_find(save_id_map[?temp])
+		
+		// KURG: scenery blocks are their own template, which projects from before 2.1 do not tell. Duplicating one crashed.
+		// Not for signs, whose font would be lost
+		if (temp != null && temp.object_index = obj_timeline && type != e_tl_type.TEXT)
+			has_temp = false
 
 		// Equipment was formerly saved as a special block
 		if (type = e_tl_type.SPECIAL_BLOCK && temp != null && temp.type = e_temp_type.EQUIPMENT)

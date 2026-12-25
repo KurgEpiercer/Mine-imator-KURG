@@ -33,6 +33,8 @@ function tl_event_create()
 	animation_layer_mode = "additive"
 	animation_layer_target = ""
 	animation_layer_target_cached = null
+	animation_layer_rows = []
+	animation_layer_attached = false
 	
 	type = null
 	type_name = ""

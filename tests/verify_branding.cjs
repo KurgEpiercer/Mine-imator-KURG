@@ -5,24 +5,24 @@ const root = process.argv[2] || path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root,p), 'utf8');
 const macros = read('GmProject/scripts/macros/macros.gml');
 assert.match(macros, /#macro kurg_build_name\s+"Mine-imator KURG"/);
-assert.match(macros, /#macro kurg_build_version\s+"Afterimage Beta 1"/);
+assert.match(macros, /#macro kurg_build_version\s+"Afterimage Beta 2"/);
 assert.match(macros, /#macro mineimator_version\s+"2\.1 Pre-release 1"/);
 assert.match(macros, /#macro kurg_version_both\s+\("KURG " \+ kurg_build_version \+ " \(Mine-imator " \+ mineimator_version \+ "\)"\)/);
 assert.match(macros, /#macro project_format\s+e_project\.FORMAT_210/);
 const context = vm.createContext({project_name: '', project_changed: false,
-  kurg_version_both: 'KURG Afterimage Beta 1 (Mine-imator 2.1)', string_repeat: (s,n) => s.repeat(Number(n)),
+  kurg_version_both: 'KURG Afterimage Beta 2 (Mine-imator 2.1)', string_repeat: (s,n) => s.repeat(Number(n)),
   window_set_caption(caption) {context.caption = caption;}});
 vm.runInContext(translate(read('GmProject/scripts/app_update_caption/app_update_caption.gml')), context);
-context.app_update_caption(); assert.equal(context.caption,'KURG Afterimage Beta 1 (Mine-imator 2.1)');
+context.app_update_caption(); assert.equal(context.caption,'KURG Afterimage Beta 2 (Mine-imator 2.1)');
 context.project_name = 'Fight scene'; context.project_changed = true;
-context.app_update_caption(); assert.equal(context.caption,'Fight scene *  - KURG Afterimage Beta 1 (Mine-imator 2.1)');
+context.app_update_caption(); assert.equal(context.caption,'Fight scene *  - KURG Afterimage Beta 2 (Mine-imator 2.1)');
 console.log('PASS KURG name, both version numbers and window caption preserve project name and unsaved marker');
 const about = read('GmProject/scripts/popup_about_draw/popup_about_draw.gml');
 for (const credit of ['David','Nimi','Marvin','mbanders','YogaindoCR','Voxy','KURG: @Kurg12']) assert.ok(about.includes('"' + credit + '"'),credit);
 assert.match(read('CppProject/CMakeLists.txt'), /OUTPUT_NAME "Mine-imator-KURG"/);
 assert.match(read('CppProject/Asset/Icons/appicon.rc'), /VALUE "ProductName", "Mine-imator KURG\\0"/);
-assert.match(read('CppProject/Asset/Icons/appicon.rc'), /VALUE "ProductVersion", "Afterimage Beta 1\\0"/);
-assert.match(read('CppProject/Asset/Icons/appicon.rc'), /FILEVERSION 2,0,0,1/);
+assert.match(read('CppProject/Asset/Icons/appicon.rc'), /VALUE "ProductVersion", "Afterimage Beta 2\\0"/);
+assert.match(read('CppProject/Asset/Icons/appicon.rc'), /FILEVERSION 2,0,0,2/);
 const startup=read('GmProject/scripts/window_draw_startup/window_draw_startup.gml');
 assert.match(startup,/kurg_version_both/);
 assert.ok(!startup.includes('text_get("startupversion"'));

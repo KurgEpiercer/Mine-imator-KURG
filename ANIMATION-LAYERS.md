@@ -1,8 +1,14 @@
 # Animation layers
 
-Select a rig, object or limb, open **Transform**, and click **Add animation layer**. A layer folder appears in the timeline with adjustment tracks for the selected object and its descendants. The original tracks and their keyframes remain in place.
+Select one or more objects or limbs, open **Transform**, and click **Add animation layer**. Each selected timeline gets one light blue row, "Layer 1", directly below it and at the same level. Nothing is made for parts you did not select. The original tracks and their keyframes remain in place.
 
-Select an adjustment track inside the layer folder and animate Position, Rotation, Scale or Layer Bend normally. Empty tracks contribute nothing. Select the layer folder for its **Layer weight** control. The folder's eye button mutes the layer; rename and delete it using the normal timeline controls.
+Select a layer row and animate Position, Rotation, Scale or Layer Bend normally. An empty layer contributes nothing. The row has its own **Additive/Override** mode, **Layer weight** and eye button; select several rows to change them together. Click **Add animation layer** again, on the part or on its layer, for "Layer 2".
+
+Press **Delete** to remove the selected layers. If keyframes are selected, it removes those first.
+
+A row always shows below its target, wherever it sits in the project tree. Deleting or duplicating an object takes its layer rows along.
+
+Projects from before Afterimage Beta 2 used a layer folder with one track per part. Those folders still work, and Follow-through still bakes to one.
 
 **Additive** adds position/rotation/bend offsets to the base pose. Scale uses 1 as its neutral value: a scale of 1 leaves the base scale alone, and a scale of 1.1 at full weight multiplies it by 1.1.
 
@@ -19,5 +25,3 @@ First-version limits: transform layers only, with full-track rather than per-axi
 Layer bend gizmos use the target body's bend geometry; tracks with missing or non-bending targets safely omit these gizmos.
 
 Base pose snapshots are appended as complete arrays so restoring a pose after layer evaluation cannot replace it with a scalar. Layer checks execute the actual GML array helper and cover repeated edits across multiple targets in both modes.
-
-Verification: 99 source checks, including 19 layer checks, and 14 native snapshot checks. Native visual testing remains required for creating/editing layers on a standard character, both modes, weight/muting, Undo/Redo, save/reopen, onion/trail interaction, and export.

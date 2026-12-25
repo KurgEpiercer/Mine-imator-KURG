@@ -36,6 +36,10 @@ function tab_timeline_background(tlx, tly, tlw, tlh, itemh, mouseinnames, mouset
 		
 		draw_divide(dx, dy + itemh, tlw)
 		
+		// Tint animation layers
+		if (tl.animation_layer_root || tl.animation_layer_target != "")
+			draw_box(dx, dy, tlw, itemh, false, animation_layer_color(), .18)
+		
 		// Select highlight
 		if (tl.selected || (mouseinnames && tl = mousetl))
 			draw_box(dx, dy, tlw, itemh, false, c_accent_overlay, a_accent_overlay)

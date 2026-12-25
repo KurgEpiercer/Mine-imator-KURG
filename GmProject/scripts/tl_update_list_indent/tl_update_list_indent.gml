@@ -12,8 +12,12 @@ function tl_update_list_indent(tllevel)
 		// Check if grandparent trees ended, cut off connection display
 		if (parent_filter.parent_filter != app)
 		{
-			// Check if parent is the last timeline in grandparent's list
-			if (ds_list_find_index(parent_filter.parent_filter.tree_list_filter, parent_filter) = (ds_list_size(parent_filter.parent_filter.tree_list_filter) - 1))
+			// Check if parent is the last timeline in grandparent's list, not counting its layer rows
+			var list = parent_filter.parent_filter.tree_list_filter;
+			var last = ds_list_size(list) - 1;
+			while (last > 0 && list[|last].animation_layer_attached)
+				last--
+			if (ds_list_find_index(list, parent_filter) = last)
 				level_display[level - 2] = false
 		}
 	}

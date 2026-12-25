@@ -37,7 +37,7 @@ function tl_update_value_types()
 		value_type[e_value_type.TRANSFORM] = true
 		if (animation_layer_root)
 			value_type[e_value_type.MATERIAL_COLOR] = true
-		else
+		if (animation_layer_target != "")
 		{
 			value_type[e_value_type.TRANSFORM_POS] = true
 			value_type[e_value_type.TRANSFORM_ROT] = true

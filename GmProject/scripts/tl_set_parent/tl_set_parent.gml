@@ -70,6 +70,7 @@ function tl_set_parent(newparent, index = -1, preserve = false, hobj = null, app
 		parent = newparent
 		if (index < 0)
 			index = ds_list_size(newparent.tree_list)
+		index = min(index, ds_list_size(newparent.tree_list)) // The shown position also counts layer rows
 
 		ds_list_insert(newparent.tree_list, index, id)
 	}

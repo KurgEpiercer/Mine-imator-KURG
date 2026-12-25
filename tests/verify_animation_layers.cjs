@@ -16,27 +16,29 @@ function fixture(){
     project_timeline_list:objects,tl_edit:null,onion_dirty:false,render_samples:0,
     clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),array_copy_1d:a=>[...a],array_contains:(a,v)=>a.includes(v),
     is_array:Array.isArray,array:()=>[],array_length:a=>a.length,ds_list_size:a=>a.length,
+    ds_list_find_index:(a,v)=>a.indexOf(v),array_push:(a,v)=>a.push(v),string:String,
+    tl_deselect_all(){for(const o of objects)o.selected=false;ctx.tl_edit=null;},
     instance_exists:o=>o && typeof o==='object' && !o.deleted,
     save_id_find:id=>objects.find(o=>o.save_id===id&&!o.deleted)||null,
     __instances:o=>Array.isArray(o)?[...o].filter(x=>!x.deleted):[o].filter(x=>x&&!x.deleted),
     tl_update_list(){},tl_update_matrix(){},app_update_tl_edit(){},
-    history_set(){const h={layer_saved_tree:null,history_save_tl_select(){this.selection=ctx.tl_edit;},history_restore_tl_select(){ctx.tl_edit=this.selection;},
+    history_set(){const h={layer_amount:0,layer_saved_tree:[],layer_save_id:[],layer_old_mode:[],history_save_tl_select(){this.selection=objects.filter(o=>o.selected&&!o.deleted);},history_restore_tl_select(){ctx.tl_deselect_all();this.selection.forEach(o=>o.tl_select());},
       history_save_tl(layer){return snapshot(layer);}};history.push(h);ctx.last_history=h;return h;},
     history_restore_tl:s=>restore(s),
     instance_destroy(){throw Error('Destroyed objects must provide instance method');},
   });
-  ctx.app={project_timeline_list:objects,animation_layers_depth:0,animation_layers_saved_tl:[],animation_layers_saved_value:[]};
+  ctx.app={children:[],project_timeline_list:objects,animation_layers_depth:0,animation_layers_saved_tl:[],animation_layers_saved_value:[]};
   function node(name='node'){
     const o={id:++seed,object_index:objects,save_id:'tl'+seed,name,display_name:name,
       ik_pose_owner:'',animation_layer_root:false,animation_layer_mode:'additive',animation_layer_target:'',animation_layer_target_cached:null,
       type:'folder',value:values(),value_default:values(),value_type:[true],keyframe_list:[],
-      parent:ctx.app,children:[],copy:null,hide:false,update_matrix:false,delete_ready:false,
+      parent:ctx.app,children:[],get tree_list(){return this.children;},selected:false,part_of:null,animation_layer_rows:[],animation_layer_attached:false,copy:null,hide:false,update_matrix:false,delete_ready:false,
       world_pos:[1,2,3],matrix:[1],matrix_render:[2],matrix_parent:[3],
-      tl_set_parent(parent){this.parent=parent;parent.children.push(this);},
-      tl_update(){},tl_select_single(){ctx.tl_edit=this;},
+      tl_set_parent(parent,index=-1){this.parent.children=this.parent.children.filter(o=>o!==this);this.parent=parent;parent.children.splice(index<0?parent.children.length:index,0,this);},
+      tl_update(){},tl_select_single(){ctx.tl_deselect_all();this.tl_select();},tl_select(){this.selected=true;ctx.tl_edit=this;},
       tl_remove_clean(){this.delete_ready=true;this.children.forEach(c=>c.tl_remove_clean());},
       instance_destroy(){this.deleted=true;},
-    };objects.push(o);return o;
+    };o.id=o;objects.push(o);ctx.app.children.push(o);return o;
   }
   ctx.new_tl=()=>node();
   function snapshot(o){return {save_id:o.save_id,name:o.name,animation_layer_root:o.animation_layer_root,
@@ -48,9 +50,10 @@ function fixture(){
     for(const child of s.children)o.children.push(restore(child,o));return o;}
   const target=node('Head'),layer=node('Layer'),track=node('Head (layer)');
   layer.animation_layer_root=true;track.parent=layer;track.animation_layer_target=target.save_id;
-  track.keyframe_list=[{}];layer.children.push(track);ctx.tl_edit=target;
+  track.keyframe_list=[{}];ctx.app.children=[target,layer];layer.children.push(track);target.tl_select();
+  Object.defineProperty(ctx.app,'tree_list',{get(){return this.children;}});
   for(const n of ['array_add','animation_layer_blend','animation_layer_get_target','animation_layers_begin','animation_layers_end',
-    'action_animation_layer_mode','action_animation_layer_add'])vm.runInContext(translate(read(n)),ctx,{filename:n});
+    'animation_layer_rows_update','animation_layer_select_attached','action_animation_layer_mode','action_animation_layer_add'])vm.runInContext(translate(read(n)),ctx,{filename:n});
   return {ctx,target,layer,track,objects,node,history};
 }
 let count=0;function test(name,run){run();count++;console.log('PASS '+name);}
@@ -128,26 +131,59 @@ test('controller gizmos follow the evaluated target and targets remain dirty aft
   assert.deepEqual(Array.from(f.track.world_pos),[10,20,30]);assert.equal(f.target.update_matrix,true);
 });
 test('switching mode is undoable even after selecting a different object',()=>{
-  const f=fixture();f.ctx.tl_edit=f.track;f.ctx.action_animation_layer_mode('override');
+  const f=fixture();f.track.tl_select_single();f.ctx.action_animation_layer_mode('override');
   assert.equal(f.layer.animation_layer_mode,'override');f.ctx.history_data=f.ctx.last_history;
   f.ctx.tl_edit=f.target;f.ctx.history_undo=true;f.ctx.action_animation_layer_mode();
   assert.equal(f.layer.animation_layer_mode,'additive');f.ctx.history_undo=false;f.ctx.history_redo=true;
   f.ctx.action_animation_layer_mode();assert.equal(f.layer.animation_layer_mode,'override');
 });
-test('adding a layer creates neutral separate tracks without changing base keyframes',()=>{
-  const f=fixture();f.target.keyframe_list=[{position:0,value:values()}];const before=JSON.stringify(f.target.keyframe_list);
+test('adding a layer creates one neutral row below only the selected timeline',()=>{
+  const f=fixture();const other=f.node('Arm');f.target.keyframe_list=[{position:0,value:values()}];const before=JSON.stringify(f.target.keyframe_list);
   f.ctx.action_animation_layer_add();const added=f.ctx.tl_edit;
-  assert.equal(added.animation_layer_root,true);assert.equal(added.children.length,1);
-  assert.equal(added.children[0].animation_layer_target,f.target.save_id);
-  assert.deepEqual(Array.from(added.children[0].value),values());
-  assert.equal(added.children[0].keyframe_list.length,0);assert.equal(JSON.stringify(f.target.keyframe_list),before);
+  assert.equal(added.animation_layer_root,true);assert.equal(added.animation_layer_target,f.target.save_id);
+  assert.equal(added.children.length,0);assert.equal(added.name,'Layer 1');assert.equal(f.objects.length,5);
+  assert.deepEqual(f.ctx.app.children.map(o=>o.name),['Head','Layer 1','Layer','Arm']);
+  assert.deepEqual(Array.from(added.value),values());assert.equal(JSON.stringify(f.target.keyframe_list),before);
+  f.ctx.animation_layer_rows_update();f.ctx.action_animation_layer_add();
+  assert.equal(f.ctx.tl_edit.animation_layer_target,f.target.save_id);
+  assert.deepEqual(f.ctx.app.children.map(o=>o.name),['Head','Layer 1','Layer 2','Layer','Arm']);
+});
+test('every selected timeline gets its own row, selected rows are not layered twice',()=>{
+  const f=fixture();const arm=f.node('Arm');arm.tl_select();f.ctx.action_animation_layer_add();
+  assert.deepEqual(f.ctx.app.children.map(o=>o.name),['Head','Layer 1','Layer','Arm','Layer 1']);
+  f.ctx.animation_layer_rows_update();f.objects.forEach(o=>o.selected=true);f.ctx.action_animation_layer_add();
+  assert.deepEqual(f.ctx.app.children.map(o=>o.name),['Head','Layer 1','Layer 2','Layer','Arm','Layer 1','Layer 2']);
+});
+test('single-row layers blend by their own weight, mode and visibility',()=>{
+  const f=fixture();f.track.keyframe_list=[];f.ctx.action_animation_layer_add();const row=f.ctx.tl_edit;
+  row.keyframe_list=[{}];row.value[3]=40;row.value[12]=.5;
+  f.ctx.animation_layers_begin();close(f.target.value[3],20);f.ctx.animation_layers_end();close(f.target.value[3],0);
+  row.hide=true;f.ctx.animation_layers_begin();close(f.target.value[3],0);f.ctx.animation_layers_end();
+});
+test('mode changes reach all selected rows with Undo/Redo',()=>{
+  const f=fixture();const arm=f.node('Arm');arm.tl_select();f.ctx.action_animation_layer_add();
+  const rows=f.objects.filter(o=>o.selected);assert.equal(rows.length,2);rows[1].animation_layer_mode='override';
+  const modes=()=>rows.map(r=>r.animation_layer_mode).join();
+  f.ctx.action_animation_layer_mode('additive');assert.equal(modes(),'additive,additive');f.ctx.history_data=f.ctx.last_history;
+  f.ctx.history_undo=true;f.ctx.action_animation_layer_mode('additive');assert.equal(modes(),'additive,override');
 });
 test('layer creation Undo/Redo preserves target links and restores original selection',()=>{
   const f=fixture();f.ctx.action_animation_layer_add();const original=f.ctx.tl_edit;f.ctx.history_data=f.ctx.last_history;
   f.ctx.history_undo=true;f.ctx.action_animation_layer_add();assert.equal(original.deleted,true);assert.equal(f.ctx.tl_edit,f.target);
   f.ctx.history_undo=false;f.ctx.history_redo=true;f.ctx.action_animation_layer_add();
   assert.equal(f.ctx.tl_edit.animation_layer_root,true);assert.equal(f.ctx.tl_edit.save_id,original.save_id);
-  assert.equal(f.ctx.tl_edit.children[0].animation_layer_target,f.target.save_id);
+  assert.equal(f.ctx.tl_edit.animation_layer_target,f.target.save_id);
+});
+test('deleting or duplicating a timeline takes its rows along, but not those of a body part',()=>{
+  const f=fixture();f.ctx.action_animation_layer_add();const row=f.ctx.tl_edit;
+  f.target.tl_select_single();f.ctx.animation_layer_select_attached();assert.equal(row.selected,true);
+  f.target.part_of=f.layer;f.target.tl_select_single();f.ctx.animation_layer_select_attached();assert.equal(row.selected,false);
+});
+test('the Delete key removes layers only when nothing else is selected',()=>{
+  const f=fixture();const only=()=>!!f.ctx.animation_layer_only_selected();f.objects.forEach(o=>o.keyframe_select_amount=0);
+  assert.equal(only(),false);f.layer.tl_select_single();assert.equal(only(),true);
+  f.target.tl_select();assert.equal(only(),false);f.layer.tl_select_single();f.layer.keyframe_select_amount=1;assert.equal(only(),false);
+  f.ctx.tl_deselect_all();assert.equal(only(),false);
 });
 test('save/load metadata and normal duplication/history copying retain modes and links',()=>{
   const save=read('project_save_timeline').match(/\t\tif \(animation_layer_root \|\| animation_layer_target != ""\)[\s\S]*?\n\t\t\}/)[0];
@@ -203,5 +239,16 @@ test('layer bend controls safely skip deleted targets and targets without bend g
 test('ordinary body part bend controls still draw their supported axes',()=>{
   const f=bendFixture();f.ctx.tl_edit=f.target;f.ctx.view_control_bend({});
   assert.equal(f.drawn.length,1);assert.equal(f.drawn[0].control,10);
+});
+test('an object inside its own layer row stays listed',()=>{
+  const row=(f,target)=>{const r=f.node('Row');r.animation_layer_root=true;r.animation_layer_target=target.save_id;return r;};
+  let f=fixture(),a=row(f,f.target);
+  f.ctx.animation_layer_rows_update();assert.equal(a.animation_layer_attached,true);
+  f.target.tl_set_parent(a);f.ctx.animation_layer_rows_update();
+  assert.equal(a.animation_layer_attached,false);assert.equal(f.target.animation_layer_rows.length,0);
+  // Two objects, each inside the other's row: only one row may move below its target
+  f=fixture();const other=f.node('Other');a=row(f,f.target);const b=row(f,other);
+  f.target.tl_set_parent(b);other.tl_set_parent(a);f.ctx.animation_layer_rows_update();
+  assert.equal([a,b].filter(r=>r.animation_layer_attached).length,1);
 });
 console.log(`${count} animation layer checks passed.`);

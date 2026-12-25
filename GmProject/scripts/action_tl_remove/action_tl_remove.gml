@@ -30,6 +30,7 @@ function action_tl_remove()
 						tl_select_single()
 				}
 				
+				animation_layer_select_attached()
 				history_save_tl_tree(app)
 				history_restore_tl_select()
 			}
@@ -42,6 +43,7 @@ function action_tl_remove()
 		// Get timelines ready for deletion
 		if (contexttl = null || contexttl.selected)
 		{
+			animation_layer_select_attached()
 			with (obj_timeline)
 				if (selected && !delete_ready && (part_of = null || block_timeline))
 					tl_remove_clean()
@@ -50,6 +52,9 @@ function action_tl_remove()
 		}
 		else
 		{
+			with (obj_timeline)
+				if (animation_layer_root && animation_layer_target = contexttl.save_id && contexttl.part_of = null && !delete_ready)
+					tl_remove_clean()
 			with (contexttl)
 				if (!delete_ready && (part_of = null || block_timeline))
 					tl_remove_clean()

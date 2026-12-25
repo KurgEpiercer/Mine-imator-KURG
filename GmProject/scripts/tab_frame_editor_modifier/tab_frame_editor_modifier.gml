@@ -21,6 +21,19 @@ function tab_frame_editor_modifier()
 		tab_control_switch()
 		draw_switch("frame_editor/modifier/shakeposition", dx, dy, tl_edit.value[e_value.MODIFIER_SHAKE_POSITION], action_tl_frame_modifier_shake_position)
 		tab_next()
+		if (tl_edit.value[e_value.MODIFIER_SHAKE_POSITION])
+		{
+			// Same axis order as the Position fields
+			var axisy, axisz;
+			axisy = (setting_z_is_up ? Y : Z)
+			axisz = (setting_z_is_up ? Z : Y)
+			togglebutton_add("frame_editor/position/x", null, !tl_edit.value[e_value.MODIFIER_SHAKE_POSITION_X], tl_edit.value[e_value.MODIFIER_SHAKE_POSITION_X], action_tl_frame_modifier_shake_position_axis, X)
+			togglebutton_add("frame_editor/position/y", null, !tl_edit.value[e_value.MODIFIER_SHAKE_POSITION_X + axisy], tl_edit.value[e_value.MODIFIER_SHAKE_POSITION_X + axisy], action_tl_frame_modifier_shake_position_axis, axisy)
+			togglebutton_add("frame_editor/position/z", null, !tl_edit.value[e_value.MODIFIER_SHAKE_POSITION_X + axisz], tl_edit.value[e_value.MODIFIER_SHAKE_POSITION_X + axisz], action_tl_frame_modifier_shake_position_axis, axisz)
+			tab_control_togglebutton()
+			draw_togglebutton("frame_editor/modifier/shakepositionaxis", dx, dy, true, true, "frame_editor/modifier/shakepositionaxistip")
+			tab_next()
+		}
 		tab_control_switch()
 		draw_switch("frame_editor/modifier/shakerotation", dx, dy, tl_edit.value[e_value.MODIFIER_SHAKE_ROTATION], action_tl_frame_modifier_shake_rotation)
 		tab_next()
