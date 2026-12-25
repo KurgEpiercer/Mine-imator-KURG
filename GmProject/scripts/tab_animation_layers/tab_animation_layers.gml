@@ -20,6 +20,16 @@ function tab_animation_layers()
 			tab_next()
 		}
 	}
+	if (layer.animation_layer_root && layer.animation_layer_target = "")
+	{
+		var convertible = animation_layer_convertible(layer);
+		tab_control(32)
+		tip_set(text_get(convertible ? "layerconverttip" : "layerconvertnotip"), dx, dy, dw, 32)
+		// Converting deletes the layer these panels are drawing, so app_event_step does it before the next frame
+		if (draw_button_label("layerconvert", dx, dy, dw, null, e_button.NORMAL, null, e_anchor.LEFT, timeline_playing || !convertible))
+			animation_layer_convert_request = true
+		tab_next()
+	}
 	if (!layer.animation_layer_root || layer.animation_layer_target != "")
 	{
 		tab_control(32)

@@ -4,7 +4,7 @@ A fork of **Mine-imator Simply Upscaled Build (MISU)** with extra animation tool
 
 **This branch is KURG Afterimage, the test version of the next big KURG, on Mine-imator 2.1 Pre-release 1.** The recommended version is still [v1.7.1](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/latest), and its source is on the [main branch](https://github.com/KurgEpiercer/Mine-imator-KURG/tree/main).
 
-**Download:** grab `Mine-imator-KURG-Afterimage-beta.2-Windows-x64.zip` from the [Afterimage Beta 2 page](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/tag/Afterimage-beta.2). Read the notes there first, and back up your projects.
+**Download:** grab `Mine-imator-KURG-Afterimage-beta.3-Windows-x64.zip` from the [Afterimage Beta 3 page](https://github.com/KurgEpiercer/Mine-imator-KURG/releases/tag/Afterimage-beta.3). Read the notes there first, and back up your projects.
 
 ## What KURG adds
 

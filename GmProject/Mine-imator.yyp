@@ -567,6 +567,7 @@
     {"id":{"name":"animation_layer_blend","path":"scripts/animation_layer_blend/animation_layer_blend.yy",},},
     {"id":{"name":"animation_layer_get_target","path":"scripts/animation_layer_get_target/animation_layer_get_target.yy",},},
     {"id":{"name":"animation_layer_select_attached","path":"scripts/animation_layer_select_attached/animation_layer_select_attached.yy",},},
+    {"id":{"name":"action_animation_layer_convert","path":"scripts/action_animation_layer_convert/action_animation_layer_convert.yy",},},
     {"id":{"name":"animation_layer_rows_update","path":"scripts/animation_layer_rows_update/animation_layer_rows_update.yy",},},
     {"id":{"name":"animation_layers_begin","path":"scripts/animation_layers_begin/animation_layers_begin.yy",},},
     {"id":{"name":"animation_layers_end","path":"scripts/animation_layers_end/animation_layers_end.yy",},},

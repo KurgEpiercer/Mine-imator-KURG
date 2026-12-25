@@ -251,4 +251,19 @@ test('an object inside its own layer row stays listed',()=>{
   f.target.tl_set_parent(b);other.tl_set_parent(a);f.ctx.animation_layer_rows_update();
   assert.equal([a,b].filter(r=>r.animation_layer_attached).length,1);
 });
+test('old layer folders convert only when a row can give the same result',()=>{
+  const f=fixture();Object.assign(f.ctx,{string_pos:(a,s)=>s.indexOf(a)+1,tl_update_values(){},tl_update_length(){},project_update_counts(){}});
+  f.ctx.e_value.VISIBLE=12;f.ctx.e_value.ALPHA=13;
+  const src=read('action_animation_layer_convert');vm.runInContext(translate(src.slice(src.indexOf('function animation_layer_convertible'))),f.ctx);
+  const ok=f.ctx.animation_layer_convertible,key=a=>({value:values().map((v,i)=>i===13?a:v)});
+  assert.equal(ok(f.layer),true);assert.equal(ok(f.target),false);assert.equal(ok(f.track),false);
+  f.layer.keyframe_list=[key(.5),key(.5)];assert.equal(ok(f.layer),true);
+  f.layer.keyframe_list=[key(.5),key(1)];assert.equal(ok(f.layer),false);f.layer.keyframe_list=[];
+  f.layer.name='Follow-through (Head)';assert.equal(ok(f.layer),false);f.layer.name='Layer';
+  const extra=f.node('Object');extra.tl_set_parent(f.layer);assert.equal(ok(f.layer),false);
+});
+test('converting never runs while the panel draws the layer it deletes',()=>{
+  assert.doesNotMatch(read('tab_animation_layers'),/action_animation_layer_convert/);
+  assert.match(read('app_event_step'),/action_animation_layer_convert\(\)/);
+});
 console.log(`${count} animation layer checks passed.`);

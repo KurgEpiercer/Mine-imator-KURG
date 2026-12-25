@@ -19,6 +19,7 @@ function app_startup_interface_timeline()
 	
 	timeline_length = 0
 	timeline_marker = 0
+	animation_layer_convert_request = false
 	timeline_marker_move = 0
 	timeline_marker_previous = 0
 	timeline_marker_length = 0

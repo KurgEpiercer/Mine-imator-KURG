@@ -10,9 +10,14 @@ function language_load(fn, map, reload = false)
 	
 	if (filename_ext(fn) = ".milanguage")
 	{
-		// Convert unicode (external)
-		var convfn = file_directory_get() + "conv.tmp";
-		json_file_convert_unicode(fn, convfn)
+		// Convert unicode (external). C++ needs no conversion, and conv.tmp is shared by every running
+		// Mine-imator, so another version starting at the same time could swap in its own texts
+		var convfn = fn;
+		if (!is_cpp())
+		{
+			convfn = file_directory_get() + "conv.tmp"
+			json_file_convert_unicode(fn, convfn)
+		}
 		
 		if (!file_exists_lib(convfn))
 		{

@@ -8,7 +8,7 @@ Press **Delete** to remove the selected layers. If keyframes are selected, it re
 
 A row always shows below its target, wherever it sits in the project tree. Deleting or duplicating an object takes its layer rows along.
 
-Projects from before Afterimage Beta 2 used a layer folder with one track per part. Those folders still work, and Follow-through still bakes to one.
+Projects from before Afterimage Beta 2 used a layer folder with one track per part. Those folders still work. Select one and click **Convert to new layers** to turn every old folder in the project into rows, with the same movement. Tracks without keyframes are left out. Folders whose weight or visibility changes over time, and Follow-through folders, stay as they are.
 
 **Additive** adds position/rotation/bend offsets to the base pose. Scale uses 1 as its neutral value: a scale of 1 leaves the base scale alone, and a scale of 1.1 at full weight multiplies it by 1.1.
 

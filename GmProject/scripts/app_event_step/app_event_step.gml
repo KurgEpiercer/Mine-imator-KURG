@@ -40,6 +40,11 @@ function app_event_step()
 		app_place_update()
 		app_update_keybinds()
 		app_update_keyboard()
+		if (animation_layer_convert_request)
+		{
+			animation_layer_convert_request = false
+			action_animation_layer_convert()
+		}
 		app_update_play()
 		app_update_animate()
 		app_update_previews()
