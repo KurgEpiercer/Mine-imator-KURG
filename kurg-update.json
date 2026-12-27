@@ -1,0 +1,6 @@
+{
+  "build": 24,
+  "version": "Afterimage Beta 4",
+  "changes": "New: Afterimage now tells you when a newer beta is out and installs it for you. New folders start at the center of their contents.",
+  "zip": "https://github.com/KurgEpiercer/Mine-imator-KURG/releases/download/Afterimage-beta.4/Mine-imator-KURG-update.zip"
+}
