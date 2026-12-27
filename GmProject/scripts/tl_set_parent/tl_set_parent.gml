@@ -4,8 +4,9 @@
 /// @arg [preserve]
 /// @arg [historyobject]
 /// @arg [applyaction]
+/// @arg [followcenter]
 
-function tl_set_parent(newparent, index = -1, preserve = false, hobj = null, applyaction = true)
+function tl_set_parent(newparent, index = -1, preserve = false, hobj = null, applyaction = true, followcenter = false)
 {
 	var action = null;
 	if (applyaction)
@@ -73,6 +74,16 @@ function tl_set_parent(newparent, index = -1, preserve = false, hobj = null, app
 		index = min(index, ds_list_size(newparent.tree_list)) // The shown position also counts layer rows
 
 		ds_list_insert(newparent.tree_list, index, id)
+		
+		// KURG: folders made around objects have a rotation point that cancels out their position (action_tl_folder). Follow it, so keyframed objects stay in place
+		if (followcenter && newparent != app && newparent.type = e_tl_type.FOLDER && newparent.rot_point_custom)
+		{
+			var folderpos;
+			with (newparent)
+				folderpos = tl_value_get_vec3(e_value.POS_X, true)
+			if (point3D_distance(folderpos, newparent.rot_point) < vec3_length(folderpos))
+				inherit_rot_point = true
+		}
 	}
 
 	// Keep unanimated transforms unchanged in world space

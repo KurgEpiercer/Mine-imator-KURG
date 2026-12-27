@@ -22,6 +22,7 @@ function action_tl_parent(par, index, hobj = null)
 					tl_value_set_vec3(e_value.SCA_X, other.tl_old_default_sca[t], true)
 					
 					lock_bend = other.tl_old_lock_bend[t]
+					inherit_rot_point = other.tl_old_inherit_rot_point[t]
 					
 					rot_point_custom = other.tl_old_rot_point_custom[t]
 					rot_point = point3D_copy(other.tl_old_rot_point[t])
